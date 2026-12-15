@@ -8,7 +8,7 @@ export interface PostUrl {
   id?: string;
 }
 
-export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram or YouTube.";
+export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram, Pinterest or YouTube.";
 
 /** Works out which platform a pasted link belongs to. Returns null if it isn't a post link. */
 export function parsePostUrl(input: string): PostUrl | null {
@@ -45,6 +45,17 @@ export function parsePostUrl(input: string): PostUrl | null {
   if (host === "bsky.app") {
     const post = path.match(/^\/profile\/[\w.:-]+\/post\/([\w-]+)/);
     return post ? { platform: "bluesky", id: post[1], url: `https://bsky.app${post[0]}` } : null;
+  }
+
+  // Every country has its own address, like pinterest.ca or br.pinterest.com.
+  if (/^(?:\w+\.)?pinterest\.(?:com?\.)?\w{2,3}$/.test(host)) {
+    const id = path.match(/^\/pin\/(?:[^/]*--)?(\d+)(?:\/|$)/)?.[1];
+    return id ? { platform: "pinterest", id, url: `https://www.pinterest.com/pin/${id}/` } : null;
+  }
+
+  if (host === "pin.it") {
+    const code = path.match(/^\/(\w+)\/?$/)?.[1];
+    return code ? { platform: "pinterest", url: `https://pin.it/${code}` } : null;
   }
 
   if (host === "youtu.be" || host === "youtube.com" || host === "music.youtube.com") {

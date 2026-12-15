@@ -4,6 +4,7 @@ import type { ApiError, Post } from "../shared/types.js";
 import { PostError } from "./errors.js";
 import { openFile, prepareVideo } from "./prepare.js";
 import { providers } from "./providers/index.js";
+import { openMedia } from "./proxy.js";
 
 /** The whole API. `api/index.ts` runs it on Vercel, `server/serve.ts` when self-hosted. */
 export const app = new Hono().basePath("/api");
@@ -17,6 +18,13 @@ app.get("/resolve", async (c) => {
   // Media links stay valid for days, so a short shared cache is safe.
   c.header("Cache-Control", "public, max-age=60, s-maxage=300");
   return c.json<Post>(result);
+});
+
+/** Passes along files from sites that don't let the browser save them itself. */
+app.get("/media/*", async (c) => {
+  const media = await openMedia(c.req.path.replace("/api/media/", ""), c.req.raw.signal);
+  if (!media) throw new PostError("This file isn’t available.", 404);
+  return media;
 });
 
 /** Makes a file on the server, for media the browser can't download itself. */

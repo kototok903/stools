@@ -13,6 +13,10 @@ test.each([
   ["https://www.instagram.com/share/reel/BAbc_1", "instagram", "https://www.instagram.com/share/reel/BAbc_1/"],
   ["https://bsky.app/profile/bsky.app/post/3l3vg?x=1", "bluesky", "https://bsky.app/profile/bsky.app/post/3l3vg"],
   ["https://bsky.app/profile/did:plc:a1/post/3l3vg", "bluesky", "https://bsky.app/profile/did:plc:a1/post/3l3vg"],
+  ["https://www.pinterest.com/pin/6642810137/", "pinterest", "https://www.pinterest.com/pin/6642810137/"],
+  ["https://br.pinterest.com/pin/a-cat-gif--4548636310/?x=1", "pinterest", "https://www.pinterest.com/pin/4548636310/"],
+  ["https://www.pinterest.co.uk/pin/4548636310", "pinterest", "https://www.pinterest.com/pin/4548636310/"],
+  ["https://pin.it/2kZ0vQx", "pinterest", "https://pin.it/2kZ0vQx"],
   ["https://youtu.be/dQw4w9WgXcQ?t=3", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
   ["https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
 ])("recognizes %s", (input, platform, url) => {
@@ -32,6 +36,8 @@ test.each([
   "https://www.instagram.com/stories/nasa/123/",
   "https://www.instagram.com/reels/audio/123/",
   "https://bsky.app/profile/bsky.app",
+  "https://www.pinterest.com/nasa/board/",
+  "https://pinterest.evil.com/pin/123/",
   "https://www.youtube.com/@nasa",
   "https://www.youtube.com/watch?v=--exec",
 ])("rejects %p", (input) => {

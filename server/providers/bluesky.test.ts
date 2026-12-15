@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseStreams, pickSource, toLinkedGif, toPost } from "./bluesky";
+import { pickSource, toLinkedGif, toPost } from "./bluesky";
 
 const author = { did: "did:plc:me", handle: "me.example" };
 const host = "https://pds.example";
@@ -37,16 +37,6 @@ test("offers the original video, then only smaller copies", () => {
   expect(labels(video)).toEqual(["Original", "360p"]);
   expect(labels({ ...video, aspectRatio: { width: 9, height: 16 } })).toEqual(["Original", "720p", "360p"]);
   expect(labels({ ...video, presentation: "gif" })).toEqual(["GIF", "MP4"]);
-});
-
-test("reads the sizes in a playlist", () => {
-  const text = `#EXTM3U
-#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.4d4015,mp4a.40.2",RESOLUTION=360x640
-360p/video.m3u8?session_id=a
-`;
-  expect(parseStreams(text, "https://v.example/x/playlist.m3u8")).toEqual([
-    { width: 360, height: 640, url: "https://v.example/x/360p/video.m3u8?session_id=a" },
-  ]);
 });
 
 test("finds both files of linked GIFs, and ignores other links", () => {

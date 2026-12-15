@@ -2,7 +2,7 @@
 
 Save images, videos, and GIFs from social media posts. You can pick download quality when available.
 
-Built with Vite, Preact and Hono. For most sites, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Built with Vite, Preact and Hono. For most sites, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. Pinterest doesn't allow that, so its files pass through the server. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Supported Social Media
 
@@ -10,6 +10,7 @@ Built with Vite, Preact and Hono. For most sites, the server only looks up a pos
 - Bluesky
 - Threads
 - Instagram
+- Pinterest
 - YouTube (only when self-hosted)
 
 ## Development

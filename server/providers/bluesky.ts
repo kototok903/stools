@@ -1,6 +1,7 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaItem, MediaOption, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
+import { findStreams, type Stream } from "../hls.js";
 import { tidyText } from "../text.js";
 
 const API = "https://public.api.bsky.app/xrpc";
@@ -64,11 +65,6 @@ interface QuotedPost {
   embeds?: EmbedView[];
 }
 
-/** A smaller copy of a video, split into many short files. */
-interface Stream extends Size {
-  url: string;
-}
-
 export async function bluesky({ url }: PostUrl): Promise<Post> {
   const [, , actor, , id] = new URL(url).pathname.split("/");
   const query = new URLSearchParams({ uri: `at://${actor}/app.bsky.feed.post/${id}`, depth: "0", parentHeight: "0" });
@@ -113,24 +109,6 @@ async function findHost(did: string): Promise<string> {
   const host = service.find(({ id }) => id.endsWith("#atproto_pds"))?.serviceEndpoint;
   if (!host) throw new Error(`No server listed for ${did}`);
   return host;
-}
-
-/** Smaller copies are a bonus, so a failure here isn't a problem. */
-async function findStreams(playlist: string): Promise<Stream[]> {
-  try {
-    const response = await fetch(playlist, { signal: AbortSignal.timeout(4000) });
-    return response.ok ? parseStreams(await response.text(), playlist) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function parseStreams(text: string, playlist: string): Stream[] {
-  return [...text.matchAll(/RESOLUTION=(\d+)x(\d+).*\r?\n([^#\s]+)/g)].map(([, width, height, path]) => ({
-    width: Number(width),
-    height: Number(height),
-    url: new URL(path!, playlist).href,
-  }));
 }
 
 export function toPost(id: string, { author, record, embed: view }: PostView, host: string, streams: Stream[]): Post {

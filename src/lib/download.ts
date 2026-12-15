@@ -28,9 +28,10 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
 
   if (delivery.type === "stream") {
     const converter = import("./merge");
-    const playlist = await (await request(delivery.url, signal)).text();
+    const playlistUrl = new URL(delivery.url, location.href);
+    const playlist = await (await request(playlistUrl.href, signal)).text();
     const parts = playlist.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
-    const files = await download(parts.map((part) => new URL(part, delivery.url).href), label, signal, report);
+    const files = await download(parts.map((part) => new URL(part, playlistUrl).href), label, signal, report);
     return (await converter).mergeTracks(new Blob(files));
   }
 
@@ -43,7 +44,7 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
 
 async function download(urls: string[], label: string, signal: AbortSignal, report: Report): Promise<Blob[]> {
   const responses = await Promise.all(urls.map((url) => request(url, signal)));
-  const sizes = responses.map((response) => Number(response.headers.get("content-length")));
+  const sizes = responses.map(({ headers }) => Number(headers.get("content-length") ?? headers.get("x-file-size")));
   const total = sizes.every(Boolean) ? sizes.reduce((sum, size) => sum + size, 0) : 0;
 
   let loaded = 0;

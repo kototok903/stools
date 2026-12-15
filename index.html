@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STools</title>
+    <meta name="description" content="Save videos and GIFs from X and Threads posts." />
+    <!-- X refuses to serve media to pages that send a referrer. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#8d4b18" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <script>
+      // Runs before the first paint, so the page never flashes the wrong theme.
+      document.documentElement.dataset.theme =
+        localStorage.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

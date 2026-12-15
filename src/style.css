@@ -1,0 +1,356 @@
+:root {
+  color-scheme: light;
+  --ink: #2d1b0e;
+  --soft: #71604f;
+  --page: #f8f6f3;
+  --panel: #f1ece5;
+  --light: #fff;
+  --shade: #ab9a88;
+  --edge: #58402b;
+  --field: #fff;
+  --key: #f3dfc4;
+  --focus: #b5651d;
+  --selection: #f2bd80;
+  --error: #a3210f;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f3e6d7;
+  --soft: #b9a48e;
+  --page: #2b2019;
+  --panel: #382a21;
+  --light: #6d5646;
+  --shade: #150d08;
+  --edge: #0e0905;
+  --field: #1c130d;
+  --key: #6c4a2c;
+  --focus: #e39a4f;
+  --selection: #8f501c;
+  --error: #ffac98;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px Verdana, Geneva, "DejaVu Sans", sans-serif;
+}
+
+#app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Raised controls */
+
+.button {
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--key);
+  color: var(--ink);
+  font: inherit;
+  box-shadow:
+    inset 2px 2px var(--light),
+    inset -2px -2px var(--shade);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:hover {
+  filter: brightness(1.05);
+}
+
+.button:active {
+  box-shadow:
+    inset 2px 2px var(--shade),
+    inset -1px -1px var(--light);
+  padding-top: 2px;
+}
+
+.button:disabled {
+  color: var(--soft);
+  box-shadow:
+    inset 2px 2px var(--light),
+    inset -2px -2px var(--shade);
+  padding-top: 0;
+  filter: none;
+  cursor: default;
+}
+
+/* Header */
+
+.header {
+  /* The usual ring color would disappear against the wood. */
+  --focus: #ffe0b5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 16px;
+  background: linear-gradient(#b9712f, #8d4b18 45%, #7c3f12);
+  box-shadow:
+    inset 0 1px #e1a56b,
+    inset 0 -1px #542808,
+    0 1px 3px #4a2b1455;
+}
+
+.header h1 {
+  margin-right: auto;
+  color: #fff;
+  font: 700 21px "Trebuchet MS", "Fira Sans", sans-serif;
+  letter-spacing: -0.4px;
+  text-shadow: 1px 1px #4a2208;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+}
+
+.icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Link form */
+
+main {
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 28px 24px 64px;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: 150px;
+  margin: 0 auto 28px;
+  user-select: none;
+}
+
+form {
+  display: flex;
+  gap: 10px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 13px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow: inset 2px 2px var(--shade);
+  cursor: text;
+}
+
+/* Drawn over the border, so the field keeps its size. */
+.field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.field input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.platform {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.submit {
+  padding: 0 26px;
+  font-weight: 700;
+}
+
+/* Results */
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--shade);
+  box-shadow:
+    1px 1px var(--light),
+    inset 1px 1px var(--light);
+}
+
+.preview {
+  display: block;
+  /* Tall videos are limited by height, wide ones by the column. */
+  width: min(100%, 400px * var(--ratio));
+  aspect-ratio: var(--ratio);
+  margin: 0 auto;
+  object-fit: cover;
+  background: #000;
+  border: 1px solid var(--edge);
+  box-shadow: 0 0 0 2px var(--field);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px 10px;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.about h2 {
+  font-size: 15px;
+}
+
+.about p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.position {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 38px;
+  padding: 0 13px;
+}
+
+.option span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status bar: only there when it has something to say */
+
+.status {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--shade);
+  box-shadow: inset 0 1px var(--light);
+  font-size: 13px;
+}
+
+.status-text {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.bar {
+  flex: 0 1 280px;
+  min-width: 70px;
+  height: 18px;
+  padding: 3px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  box-shadow: inset 1px 1px var(--shade);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #c67a32 0 8px, transparent 8px 10px);
+}
+
+.cancel {
+  height: 26px;
+  padding: 0 12px;
+}
+
+@media (max-width: 520px) {
+  main {
+    padding: 24px 16px 64px;
+  }
+
+  .logo {
+    height: 120px;
+  }
+
+  /* Anything smaller makes iOS zoom in when the field is focused. */
+  .field input {
+    font-size: 16px;
+  }
+
+  .submit {
+    padding: 0 16px;
+  }
+
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

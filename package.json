@@ -1,0 +1,27 @@
+{
+  "name": "stools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "bun server/serve.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/bun": "^1.0.2",
+    "gifenc": "^1.0.3",
+    "hono": "^5.0.3",
+    "mediabunny": "^1.66.8",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

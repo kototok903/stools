@@ -359,7 +359,12 @@ form {
   display: flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
   font-size: 15px;
+}
+
+.about h2 span {
+  min-width: 0;
 }
 
 .about h2 .icon {

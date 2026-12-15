@@ -7,6 +7,12 @@ test.each([
   ["  x.com/i/status/123 ", "x", "https://x.com/i/status/123"],
   ["https://www.threads.net/@a.b_c/post/DdC-kF_1?xmt=1", "threads", "https://www.threads.com/@a.b_c/post/DdC-kF_1"],
   ["https://www.threads.com/share/D5fb90eNC/", "threads", "https://www.threads.com/share/D5fb90eNC/"],
+  ["https://www.instagram.com/reel/Dg8iFVLGEyq/?igsh=a", "instagram", "https://www.instagram.com/p/Dg8iFVLGEyq/"],
+  ["https://www.instagram.com/reels/Dg8iFVLGEyq/", "instagram", "https://www.instagram.com/p/Dg8iFVLGEyq/"],
+  ["https://instagram.com/a.b_c/p/Dg8-FVLG_yq/?img_index=2", "instagram", "https://www.instagram.com/p/Dg8-FVLG_yq/"],
+  ["https://www.instagram.com/share/reel/BAbc_1", "instagram", "https://www.instagram.com/share/reel/BAbc_1/"],
+  ["https://bsky.app/profile/bsky.app/post/3l3vg?x=1", "bluesky", "https://bsky.app/profile/bsky.app/post/3l3vg"],
+  ["https://bsky.app/profile/did:plc:a1/post/3l3vg", "bluesky", "https://bsky.app/profile/did:plc:a1/post/3l3vg"],
   ["https://youtu.be/dQw4w9WgXcQ?t=3", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
   ["https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
 ])("recognizes %s", (input, platform, url) => {
@@ -22,6 +28,10 @@ test.each([
   "https://x.com.evil.com/nasa/status/123",
   "https://evil.com/?u=https://x.com/nasa/status/123",
   "ftp://x.com/nasa/status/123",
+  "https://www.instagram.com/nasa/",
+  "https://www.instagram.com/stories/nasa/123/",
+  "https://www.instagram.com/reels/audio/123/",
+  "https://bsky.app/profile/bsky.app",
   "https://www.youtube.com/@nasa",
   "https://www.youtube.com/watch?v=--exec",
 ])("rejects %p", (input) => {

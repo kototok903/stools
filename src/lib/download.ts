@@ -26,6 +26,14 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
     return (await converter).mergeTracks(video!, audio);
   }
 
+  if (delivery.type === "stream") {
+    const converter = import("./merge");
+    const playlist = await (await request(delivery.url, signal)).text();
+    const parts = playlist.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
+    const files = await download(parts.map((part) => new URL(part, delivery.url).href), label, signal, report);
+    return (await converter).mergeTracks(new Blob(files));
+  }
+
   const converter = import("./gif");
   const [video] = await download([delivery.url], label, signal, report);
   return (await converter).makeGif(video!, signal, (progress) =>

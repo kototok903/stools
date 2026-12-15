@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { parsePostUrl } from "../shared/post-url.js";
+import { NOT_A_POST, parsePostUrl } from "../shared/post-url.js";
 import type { ApiError, Post } from "../shared/types.js";
 import { PostError } from "./errors.js";
 import { openFile, prepareVideo } from "./prepare.js";
@@ -10,7 +10,7 @@ export const app = new Hono().basePath("/api");
 
 app.get("/resolve", async (c) => {
   const post = parsePostUrl(c.req.query("url") ?? "");
-  if (!post) throw new PostError("That isn’t a link to a post. Paste one from X, Threads or YouTube.", 400);
+  if (!post) throw new PostError(NOT_A_POST, 400);
 
   const result = await providers[post.platform](post);
 

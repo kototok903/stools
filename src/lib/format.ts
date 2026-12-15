@@ -4,7 +4,7 @@ export function formatSize(bytes: number): string {
   return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-/** Threads sometimes sends a different image format than its link says, so trust the file itself. */
+/** Threads and Instagram sometimes send a different image format than the link says, so trust the file itself. */
 const IMAGE_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /** For example `nasa-1863174392466-2-720p.mp4`. The position is only there for posts with several files. */

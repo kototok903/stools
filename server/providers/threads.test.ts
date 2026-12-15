@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { findPost, toPost } from "./threads";
+import { findPost } from "./meta";
+import { toPost } from "./threads";
 
 const manifest = `<MPD><Period><AdaptationSet>
   <Representation id="1" mimeType="video/mp4" FBContentLength="4000" width="1280" height="720"><BaseURL>https://cdn/hd.mp4?a=1&amp;b=2</BaseURL></Representation>
@@ -73,6 +74,6 @@ test("finds the post among replies and empty references to it", () => {
     { a: { code: "VIDEO" } },
     { feed: [{ post: { code: "OTHER", caption: { text: "VIDEO" } } }, { post: video }] },
   );
-  expect(findPost(html, "VIDEO")?.user?.username).toBe("muse");
-  expect(findPost(html, "MISSING")).toBeNull();
+  expect(findPost(html, "VIDEO", toPost)?.author).toBe("muse");
+  expect(findPost(html, "MISSING", toPost)).toBeNull();
 });

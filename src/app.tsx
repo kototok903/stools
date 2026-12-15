@@ -2,7 +2,7 @@ import close from "@material-symbols/svg-400/sharp/close.svg?raw";
 import contentPaste from "@material-symbols/svg-400/sharp/content_paste.svg?raw";
 import search from "@material-symbols/svg-400/sharp/search.svg?raw";
 import { useRef, useState } from "preact/hooks";
-import { parsePostUrl } from "../shared/post-url";
+import { NOT_A_POST, parsePostUrl } from "../shared/post-url";
 import type { MediaItem, MediaOption, Post } from "../shared/types";
 import logo from "./assets/logo.webp";
 import { Header } from "./components/header";
@@ -39,7 +39,7 @@ export function App() {
   async function find(value: string) {
     changeLink(value);
     if (!parsePostUrl(value)) {
-      setError("That isn’t a link to a post. Paste one from X, Threads or YouTube.");
+      setError(NOT_A_POST);
       return;
     }
 

@@ -2,12 +2,14 @@
 
 Save images, videos, and GIFs from social media posts. You can pick download quality when available.
 
-Built with Vite, Preact and Hono. For X and Threads, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Built with Vite, Preact and Hono. For most sites, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Supported Social Media
 
 - Twitter/X
+- Bluesky
 - Threads
+- Instagram
 - YouTube (only when self-hosted)
 
 ## Development
@@ -24,8 +26,9 @@ bun run typecheck
 
 ## Usage
 
-- **Vercel:** import the repo. `vercel.json` has the settings.
-- **Your own machine:** `bun run build && bun run start`. Uses port 3000, or whatever `PORT` is set to.
+- **Vercel**: just import the repo (`vercel.json` has all settings).
+- **Your own machine**: `bun run build && bun run start`.
+  - Uses port 3000, or whatever `PORT` is set to.
 
 ### YouTube
 
@@ -50,7 +53,7 @@ Finished videos stay in the system's temporary folder for at least an hour, and 
 - `server/app.ts`: the API, shared by both setups. `api/index.ts` runs it on Vercel and `server/serve.ts` runs it elsewhere.
 - `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts` and list its provider in `server/providers/index.ts`.
 
-None of these sites have an official way to do this, so a provider can break when a site changes.
+Apart from Bluesky, none of these sites have an official way to do this, so a provider can break when a site changes.
 
 ### Notes
 

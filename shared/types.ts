@@ -1,4 +1,4 @@
-export type Platform = "x" | "threads" | "youtube";
+export type Platform = "x" | "threads" | "instagram" | "bluesky" | "youtube";
 
 /** How the browser turns an option into a file. */
 export type Delivery =
@@ -6,6 +6,8 @@ export type Delivery =
   | { type: "direct"; url: string }
   /** Download separate video and audio tracks, then join them into one MP4. */
   | { type: "merge"; video: string; audio?: string }
+  /** Download a video that's split into many short files, then join them into one MP4. */
+  | { type: "stream"; url: string }
   /** Download an MP4, then convert it to a GIF. */
   | { type: "gif"; url: string }
   /** Ask the server to make the file, then download it from there. The answer is a list of `PrepareEvent`s. */

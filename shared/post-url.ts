@@ -8,6 +8,8 @@ export interface PostUrl {
   id?: string;
 }
 
+export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram or YouTube.";
+
 /** Works out which platform a pasted link belongs to. Returns null if it isn't a post link. */
 export function parsePostUrl(input: string): PostUrl | null {
   const text = input.trim();
@@ -31,6 +33,18 @@ export function parsePostUrl(input: string): PostUrl | null {
     if (post) return { platform: "threads", id: post[1], url: `https://www.threads.com${post[0]}` };
     const share = path.match(/^\/share\/[\w-]+/);
     return share ? { platform: "threads", url: `https://www.threads.com${share[0]}/` } : null;
+  }
+
+  if (host === "instagram.com" || host === "instagr.am") {
+    const share = path.match(/^\/share\/(?:(?:p|reel)\/)?[\w-]+/);
+    if (share) return { platform: "instagram", url: `https://www.instagram.com${share[0]}/` };
+    const id = path.match(/^(?:\/[\w.]+)?\/(?:p|reels?|tv)\/(?!audio\/)([\w-]+)/)?.[1];
+    return id ? { platform: "instagram", id, url: `https://www.instagram.com/p/${id}/` } : null;
+  }
+
+  if (host === "bsky.app") {
+    const post = path.match(/^\/profile\/[\w.:-]+\/post\/([\w-]+)/);
+    return post ? { platform: "bluesky", id: post[1], url: `https://bsky.app${post[0]}` } : null;
   }
 
   if (host === "youtu.be" || host === "youtube.com" || host === "music.youtube.com") {

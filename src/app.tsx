@@ -162,6 +162,10 @@ export function App() {
             </button>
           )}
         </form>
+        <StatusBar
+          status={status}
+          onCancel={busy ? () => save.current?.abort() : undefined}
+        />
         {post?.items.length === 0 && (
           <EmptyPanel
             platform={post.platform}
@@ -186,10 +190,6 @@ export function App() {
           />
         ))}
       </main>
-      <StatusBar
-        status={status}
-        onCancel={busy ? () => save.current?.abort() : undefined}
-      />
     </>
   );
 }

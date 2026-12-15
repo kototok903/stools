@@ -264,18 +264,22 @@ form {
 
 /* Results */
 
-.panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
+.panel,
+.status {
   margin-top: 22px;
-  padding: 16px;
   background: var(--panel);
   border: 1px solid var(--shade);
   box-shadow:
     1px 1px var(--light),
     inset 1px 1px var(--light);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
 }
 
 .preview {
@@ -400,17 +404,19 @@ form {
 
 /* Status bar: only there when it has something to say */
 
+/* Stays in view when saving from further down a long post. */
+.status-area {
+  position: sticky;
+  top: 12px;
+  z-index: 1;
+}
+
 .status {
-  position: fixed;
-  inset: auto 0 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 38px;
-  padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
-  background: var(--panel);
-  border-top: 1px solid var(--shade);
-  box-shadow: inset 0 1px var(--light);
+  min-height: 46px;
+  padding: 9px 16px;
   font-size: 13px;
 }
 
@@ -483,5 +489,19 @@ form {
 
   .panel {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The progress bar and Cancel go below the text. */
+  .status {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .status-text {
+    width: 100%;
+  }
+
+  .bar {
+    flex: 1;
   }
 }

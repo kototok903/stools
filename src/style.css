@@ -38,7 +38,11 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font: 15px Verdana, Geneva, "DejaVu Sans", sans-serif;
+  font:
+    15px Verdana,
+    Geneva,
+    "DejaVu Sans",
+    sans-serif;
 }
 
 #app {
@@ -135,7 +139,10 @@ h2 {
 .header h1 {
   margin-right: auto;
   color: #fff;
-  font: 700 21px "Trebuchet MS", "Fira Sans", sans-serif;
+  font:
+    700 21px "Trebuchet MS",
+    "Fira Sans",
+    sans-serif;
   letter-spacing: -0.4px;
   text-shadow: 1px 1px #4a2208;
 }
@@ -180,7 +187,7 @@ form {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   height: 44px;
   padding: 0 13px;
   background: var(--field);
@@ -196,9 +203,15 @@ form {
   outline-offset: -2px;
 }
 
-.field input {
+.input-box {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+
+.field input {
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   outline: 0;
@@ -218,7 +231,7 @@ form {
   place-items: center;
   width: 32px;
   height: 32px;
-  margin-right: -7px;
+  margin-right: -10px;
   padding: 0;
   border: 0;
   background: none;
@@ -235,9 +248,18 @@ form {
   outline-offset: -4px;
 }
 
-.submit {
-  padding: 0 26px;
+/* A fixed width keeps the field still when the word changes. */
+.action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 102px;
+  padding: 0;
   font-weight: 700;
+}
+
+.action .icon {
+  display: none;
 }
 
 /* Results */
@@ -388,7 +410,11 @@ form {
 .bar i {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(90deg, #c67a32 0 8px, transparent 8px 10px);
+  background: repeating-linear-gradient(
+    90deg,
+    #c67a32 0 8px,
+    transparent 8px 10px
+  );
 }
 
 .cancel {
@@ -402,16 +428,29 @@ form {
   }
 
   .logo {
-    height: 120px;
+    height: 84px;
+    margin-bottom: 22px;
   }
 
-  /* Anything smaller makes iOS zoom in when the field is focused. */
+  /* iOS zooms the page when a field's font is under 16px, so shrink the text to 13px visually instead. */
   .field input {
+    --scale: 0.8125;
+    width: calc(100% / var(--scale));
     font-size: 16px;
+    transform: scale(var(--scale));
+    transform-origin: left;
   }
 
-  .submit {
-    padding: 0 16px;
+  .action {
+    width: 44px;
+  }
+
+  .action .icon {
+    display: block;
+  }
+
+  .action .word {
+    display: none;
   }
 
   .panel {

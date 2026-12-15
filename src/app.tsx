@@ -1,4 +1,6 @@
 import close from "@material-symbols/svg-400/sharp/close.svg?raw";
+import contentPaste from "@material-symbols/svg-400/sharp/content_paste.svg?raw";
+import search from "@material-symbols/svg-400/sharp/search.svg?raw";
 import { useRef, useState } from "preact/hooks";
 import { parsePostUrl } from "../shared/post-url";
 import type { MediaItem, MediaOption, Post } from "../shared/types";
@@ -58,10 +60,27 @@ export function App() {
   function handlePaste(event: ClipboardEvent) {
     const field = event.currentTarget as HTMLInputElement;
     const text = event.clipboardData?.getData("text").trim() ?? "";
-    const replacesAll = field.selectionEnd! - field.selectionStart! === field.value.length;
+    const replacesAll =
+      field.selectionEnd! - field.selectionStart! === field.value.length;
     if (!replacesAll || !parsePostUrl(text)) return;
     event.preventDefault();
     void find(text);
+  }
+
+  async function pasteLink() {
+    let text: string;
+    try {
+      text = (await navigator.clipboard.readText()).trim();
+    } catch {
+      // Blocked by the browser, or the page isn't on HTTPS.
+      setError(
+        "Couldn’t read the clipboard. Paste the link into the field instead.",
+      );
+      input.current?.focus();
+      return;
+    }
+    if (text) void find(text);
+    else setError("The clipboard has no text. Copy a link to a post first.");
   }
 
   async function saveOption(item: MediaItem, option: MediaOption) {
@@ -99,32 +118,55 @@ export function App() {
           }}
         >
           <label class="field">
-            <input
-              ref={input}
-              type="text"
-              inputMode="url"
-              enterkeyhint="go"
-              aria-label="Post link"
-              placeholder="Paste a link to a post"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck={false}
-              autofocus
-              value={link}
-              onInput={(event) => changeLink(event.currentTarget.value)}
-              onPaste={handlePaste}
-            />
+            <span class="input-box">
+              <input
+                ref={input}
+                type="text"
+                inputMode="url"
+                enterkeyhint="go"
+                aria-label="Post link"
+                placeholder="Paste a link to a post"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck={false}
+                autofocus
+                value={link}
+                onInput={(event) => changeLink(event.currentTarget.value)}
+                onPaste={handlePaste}
+              />
+            </span>
             {link && (
-              <button type="button" class="clear" aria-label="Clear link" title="Clear link" onClick={clearLink}>
+              <button
+                type="button"
+                class="clear"
+                aria-label="Clear link"
+                title="Clear link"
+                onClick={clearLink}
+              >
                 <Icon svg={close} />
               </button>
             )}
           </label>
-          <button class="button submit" disabled={looking}>
-            Get it
-          </button>
+          {/* Phones show the icon, larger screens the word. */}
+          {link ? (
+            <button key="find" class="button action" aria-label="Get it" disabled={looking}>
+              <span class="word">Get it</span>
+              <Icon svg={search} />
+            </button>
+          ) : (
+            <button key="paste" type="button" class="button action" aria-label="Paste" onClick={pasteLink}>
+              <span class="word">Paste</span>
+              <Icon svg={contentPaste} />
+            </button>
+          )}
         </form>
-        {post?.items.length === 0 && <EmptyPanel platform={post.platform} author={post.author} text={post.text} />}
+        {post?.items.length === 0 && (
+          <EmptyPanel
+            platform={post.platform}
+            author={post.author}
+            text={post.text}
+          />
+        )}
         {post?.items.map((item, index) => (
           <MediaPanel
             key={item.preview}
@@ -132,17 +174,26 @@ export function App() {
             platform={post.platform}
             author={post.author}
             text={index === 0 ? post.text : ""}
-            position={post.items.length > 1 ? `${index + 1} of ${post.items.length}` : ""}
+            position={
+              post.items.length > 1
+                ? `${index + 1} of ${post.items.length}`
+                : ""
+            }
             disabled={busy}
             onSave={(option) => void saveOption(item, option)}
           />
         ))}
       </main>
-      <StatusBar status={status} onCancel={busy ? () => save.current?.abort() : undefined} />
+      <StatusBar
+        status={status}
+        onCancel={busy ? () => save.current?.abort() : undefined}
+      />
     </>
   );
 }
 
 function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : "Something went wrong. Try again.";
+  return reason instanceof Error
+    ? reason.message
+    : "Something went wrong. Try again.";
 }

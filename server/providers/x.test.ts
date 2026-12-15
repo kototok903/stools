@@ -20,7 +20,11 @@ const gif = {
   video_info: { variants: [{ content_type: "video/mp4", bitrate: 0, url: "https://video.twimg.com/tweet_video/a.mp4" }] },
 };
 
-const photo = { type: "photo", original_info: { width: 10, height: 10 } };
+const photo = {
+  type: "photo",
+  media_url_https: "https://pbs.twimg.com/media/a.png",
+  original_info: { width: 10, height: 10 },
+};
 
 test("lists video qualities from best to worst, without playlists", () => {
   const [item] = toPost("1", { mediaDetails: [video] }).items;
@@ -36,8 +40,28 @@ test("offers GIFs as a converted GIF and as the original MP4", () => {
   ]);
 });
 
-test("skips photos in mixed posts", () => {
-  expect(toPost("1", { mediaDetails: [photo, video, gif] }).items.map((item) => item.kind)).toEqual(["video", "gif"]);
+test("keeps the order of mixed posts", () => {
+  expect(toPost("1", { mediaDetails: [photo, video, gif] }).items.map((item) => item.kind)).toEqual([
+    "image",
+    "video",
+    "gif",
+  ]);
+});
+
+test("offers the original image in its own format", () => {
+  const [item] = toPost("1", { mediaDetails: [photo] }).items;
+  expect(item?.options).toEqual([
+    { label: "PNG", ext: "png", delivery: { type: "direct", url: "https://pbs.twimg.com/media/a.png?name=orig" } },
+  ]);
+});
+
+test("keeps the post itself when neither it nor the quoted post has media", () => {
+  const quoted_tweet = { user: { screen_name: "quoted" }, text: "theirs" };
+  expect(toPost("1", { user: { screen_name: "own" }, text: "mine", quoted_tweet })).toMatchObject({
+    author: "own",
+    text: "mine",
+    items: [],
+  });
 });
 
 test("uses the quoted post only when the post has no media itself", () => {
@@ -47,5 +71,7 @@ test("uses the quoted post only when the post has no media itself", () => {
 });
 
 test("cleans up the post text", () => {
-  expect(toPost("1", { text: "Cats &amp; dogs\n\n https://t.co/abc123" }).title).toBe("Cats & dogs");
+  const entities = { urls: [{ url: "https://t.co/link", display_url: "nasa.gov" }] };
+  const text = "Cats &amp; dogs\n\n\n  https://t.co/link https://t.co/media";
+  expect(toPost("1", { text, entities }).text).toBe("Cats & dogs\n\nnasa.gov");
 });

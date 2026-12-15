@@ -22,8 +22,8 @@ const page = (...blocks: unknown[]) =>
   blocks.map((block) => `<script type="application/json" data-sjs>${JSON.stringify(block)}</script>`).join("\n");
 
 test("offers the ready-made file first, then smaller sizes that need merging", () => {
-  const { items, title, author } = toPost("VIDEO", video);
-  expect({ title, author }).toEqual({ title: "Hello world", author: "muse" });
+  const { items, text, author } = toPost("VIDEO", video);
+  expect({ text, author }).toEqual({ text: "Hello\nworld", author: "muse" });
   expect(items[0]?.options).toEqual([
     { label: "720p", ext: "mp4", delivery: { type: "direct", url: "https://cdn/full.mp4" } },
     {
@@ -40,9 +40,23 @@ test("handles videos without a manifest", () => {
   expect(item?.options.map((option) => option.label)).toEqual(["720p"]);
 });
 
-test("keeps only the videos of a mixed carousel", () => {
+test("keeps the order of a mixed carousel", () => {
   const image = { image_versions2: { candidates: [{ url: "https://cdn/a.jpg" }] } };
-  expect(toPost("C", { carousel_media: [image, video, video] }).items).toHaveLength(2);
+  expect(toPost("C", { carousel_media: [image, video] }).items.map((item) => item.kind)).toEqual(["image", "video"]);
+});
+
+test("saves the original image and previews a smaller uncropped copy", () => {
+  const candidates = [
+    { url: "https://cdn/full.webp?stp=dst-jpg_e35", width: 2160, height: 2700 },
+    { url: "https://cdn/1080.jpg", width: 1080, height: 1350 },
+    { url: "https://cdn/240.jpg", width: 240, height: 300 },
+    { url: "https://cdn/square.jpg", width: 1080, height: 1080 },
+  ];
+  const [item] = toPost("I", { image_versions2: { candidates } }).items;
+  expect(item?.preview).toBe("https://cdn/1080.jpg");
+  expect(item?.options).toEqual([
+    { label: "JPG", ext: "jpg", delivery: { type: "direct", url: "https://cdn/full.webp?stp=dst-jpg_e35" } },
+  ]);
 });
 
 test("links the original GIPHY file instead of the small copy", () => {

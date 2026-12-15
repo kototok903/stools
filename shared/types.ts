@@ -9,20 +9,22 @@ export type Delivery =
   /** Download an MP4, then convert it to a GIF. */
   | { type: "gif"; url: string };
 
+export type ImageExt = "jpg" | "png" | "webp";
+
 export interface MediaOption {
   label: string;
-  ext: "mp4" | "gif";
+  ext: "mp4" | "gif" | ImageExt;
   /** Bytes. Left out when the source doesn't say. */
   size?: number;
   delivery: Delivery;
 }
 
 export interface MediaItem {
-  kind: "video" | "gif";
+  kind: "video" | "gif" | "image";
   width: number;
   height: number;
   poster?: string;
-  /** An MP4 the browser can play directly. */
+  /** An MP4 the browser can play directly, or a screen-sized copy of an image. */
   preview: string;
   /** Best quality first. */
   options: MediaOption[];
@@ -32,7 +34,9 @@ export interface Post {
   platform: Platform;
   id: string;
   author: string;
-  title: string;
+  /** The post's own words, with line breaks. */
+  text: string;
+  /** Empty for posts without media. */
   items: MediaItem[];
 }
 

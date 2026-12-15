@@ -1,6 +1,6 @@
 # STools
 
-Save videos and GIFs from social media posts. You can pick download quality when available.
+Save images, videos, and GIFs from social media posts. You can pick download quality when available.
 
 Built with Vite, Preact and Hono. The server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed.
 

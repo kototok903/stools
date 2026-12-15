@@ -17,7 +17,6 @@ app.get("/resolve", async (c) => {
   }
 
   const result = await provider(post);
-  if (result.items.length === 0) throw new PostError("This post has no video or GIF.", 404);
 
   // Media links stay valid for days, so a short shared cache is safe.
   c.header("Cache-Control", "public, max-age=60, s-maxage=300");

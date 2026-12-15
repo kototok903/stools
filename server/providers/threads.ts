@@ -1,9 +1,16 @@
 import type { PostUrl } from "../../shared/post-url.js";
-import type { MediaItem, MediaOption, Post } from "../../shared/types.js";
+import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
+import { tidyText } from "../text.js";
 
 /** Threads only puts post data in the page for search engines. */
 const USER_AGENT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+
+interface ImageFile {
+  url: string;
+  width?: number;
+  height?: number;
+}
 
 /** The parts we use of the post data embedded in a Threads page. */
 interface ThreadsPost {
@@ -12,7 +19,7 @@ interface ThreadsPost {
   caption?: { text?: string } | null;
   original_width?: number | null;
   original_height?: number | null;
-  image_versions2?: { candidates?: { url: string }[] } | null;
+  image_versions2?: { candidates?: ImageFile[] } | null;
   video_versions?: { url: string }[] | null;
   video_dash_manifest?: string | null;
   carousel_media?: ThreadsPost[] | null;
@@ -66,22 +73,23 @@ function* postsIn(value: unknown): Generator<ThreadsPost> {
 }
 
 export function toPost(code: string, post: ThreadsPost): Post {
-  const items = toItems(post);
+  const ownItems = toItems(post);
   const quoted = post.text_post_app_info?.share_info?.quoted_post;
-  // A post that only quotes someone's video is usually shared for that video.
-  const source = items.length === 0 && quoted ? quoted : post;
+  const quotedItems = ownItems.length === 0 && quoted ? toItems(quoted) : [];
+  // A post that only quotes someone's media is usually shared for that media.
+  const source = quotedItems.length > 0 ? quoted! : post;
   return {
     platform: "threads",
     id: code,
     author: source.user?.username ?? "threads",
-    title: (source.caption?.text ?? "").replace(/\s+/g, " ").trim(),
-    items: source === post ? items : toItems(source),
+    text: tidyText(source.caption?.text ?? ""),
+    items: source === post ? ownItems : quotedItems,
   };
 }
 
 function toItems(post: ThreadsPost): MediaItem[] {
   const parts = post.carousel_media?.length ? post.carousel_media : [post];
-  return parts.flatMap((part) => toVideo(part) ?? toGif(part) ?? []);
+  return parts.flatMap((part) => toVideo(part) ?? toGif(part) ?? toImage(part) ?? []);
 }
 
 function toVideo(post: ThreadsPost): MediaItem | null {
@@ -131,6 +139,34 @@ function toGif(post: ThreadsPost): MediaItem | null {
       { label: "MP4", ext: "mp4", delivery: { type: "direct", url: `${original}/giphy.mp4` } },
     ],
   };
+}
+
+function toImage(post: ThreadsPost): MediaItem | null {
+  // Ordered from the original down to small copies, followed by square crops.
+  const files = post.image_versions2?.candidates ?? [];
+  const original = files[0];
+  if (!original) return null;
+
+  const width = original.width || post.original_width || 1;
+  const height = original.height || post.original_height || 1;
+  const isWholeImage = (file: ImageFile) =>
+    file.width && file.height && Math.abs(file.width / file.height / (width / height) - 1) < 0.02;
+  const preview = files.findLast((file) => isWholeImage(file) && file.width! >= 720) ?? original;
+  const ext = imageExt(original.url);
+
+  return {
+    kind: "image",
+    width,
+    height,
+    preview: preview.url,
+    options: [{ label: ext.toUpperCase(), ext, delivery: { type: "direct", url: original.url } }],
+  };
+}
+
+/** Links can ask for a conversion, e.g. `stp=dst-jpg_e35`, which matters more than the file name. */
+function imageExt(url: string): ImageExt {
+  const ext = url.match(/[?&]stp=[^&]*dst-(jpe?g|png|webp)/)?.[1] ?? url.match(/\.(jpe?g|png|webp)(?:\?|$)/)?.[1];
+  return ext === "png" || ext === "webp" ? ext : "jpg";
 }
 
 interface Track {

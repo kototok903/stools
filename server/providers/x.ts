@@ -1,13 +1,17 @@
 import type { PostUrl } from "../../shared/post-url.js";
-import type { MediaItem, MediaOption, Post } from "../../shared/types.js";
+import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
+import { tidyText } from "../text.js";
 
 /** The parts we use of X's embed API, which powers embedded posts on other sites. */
 interface Tweet {
   __typename?: string;
   text?: string;
   user?: { screen_name?: string };
-  card?: unknown;
+  entities?: { urls?: { url: string; display_url: string }[] };
+  card?: { name?: string };
+  /** Present when `text` is only the start of a long post. */
+  note_tweet?: unknown;
   mediaDetails?: TweetMedia[];
   quoted_tweet?: Tweet;
 }
@@ -35,6 +39,7 @@ interface FxTweet {
 
 interface FxMedia {
   type: string;
+  url?: string;
   width?: number;
   height?: number;
   thumbnail_url?: string;
@@ -45,14 +50,19 @@ export async function x({ id }: PostUrl): Promise<Post> {
   const tweet = await fetchTweet(id!);
   if (tweet?.__typename === "Tweet") {
     const post = toPost(id!, tweet);
-    // Videos inside cards, such as ads, are only listed by the fallback below.
-    if (post.items.length > 0 || !tweet.card) return post;
+    if (post.items.length > 0 || !needsFallback(tweet)) return post;
   }
 
   const fallback = await fetchFxTweet(id!);
   if (fallback) return toPost(id!, fromFx(fallback));
   if (tweet?.__typename === "Tweet") return toPost(id!, tweet);
   throw new PostError("X won’t show this post. It may be deleted, private or age-restricted.", 404);
+}
+
+/** The embed API leaves out videos inside cards, such as ads, and the rest of long posts. */
+function needsFallback({ card, note_tweet }: Tweet): boolean {
+  const isPlainCard = /^(summary|poll\dchoice_(text_only|image))/.test(card?.name ?? "");
+  return Boolean(note_tweet || (card && !isPlainCard));
 }
 
 async function fetchTweet(id: string): Promise<Tweet | null> {
@@ -85,7 +95,7 @@ function fromFx(tweet: FxTweet): Tweet {
     quoted_tweet: tweet.quote && fromFx(tweet.quote),
     mediaDetails: tweet.media?.all?.map((media) => ({
       type: media.type === "gif" ? "animated_gif" : media.type,
-      media_url_https: media.thumbnail_url,
+      media_url_https: media.type === "photo" ? media.url?.split("?")[0] : media.thumbnail_url,
       original_info: { width: media.width ?? 0, height: media.height ?? 0 },
       video_info: { variants: media.variants ?? [] },
     })),
@@ -93,20 +103,23 @@ function fromFx(tweet: FxTweet): Tweet {
 }
 
 export function toPost(id: string, tweet: Tweet): Post {
-  const items = toItems(tweet);
-  // A post that only quotes someone's video is usually shared for that video.
-  const source = items.length === 0 && tweet.quoted_tweet ? tweet.quoted_tweet : tweet;
+  const ownItems = toItems(tweet);
+  const quotedItems = ownItems.length === 0 && tweet.quoted_tweet ? toItems(tweet.quoted_tweet) : [];
+  // A post that only quotes someone's media is usually shared for that media.
+  const source = quotedItems.length > 0 ? tweet.quoted_tweet! : tweet;
   return {
     platform: "x",
     id,
     author: source.user?.screen_name ?? "x",
-    title: cleanText(source.text ?? ""),
-    items: source === tweet ? items : toItems(source),
+    text: cleanText(source),
+    items: source === tweet ? ownItems : quotedItems,
   };
 }
 
 function toItems(tweet: Tweet): MediaItem[] {
   return (tweet.mediaDetails ?? []).flatMap((media) => {
+    if (media.type === "photo") return toImage(media) ?? [];
+
     const files = (media.video_info?.variants ?? [])
       // Anything else is a streaming playlist.
       .filter((variant) => variant.content_type === "video/mp4" || /\.mp4(\?|$)/.test(variant.url))
@@ -141,6 +154,18 @@ function toItems(tweet: Tweet): MediaItem[] {
   });
 }
 
+function toImage({ media_url_https: url, original_info }: TweetMedia): MediaItem | null {
+  if (!url) return null;
+  const ext: ImageExt = url.endsWith(".png") ? "png" : url.endsWith(".webp") ? "webp" : "jpg";
+  return {
+    kind: "image",
+    width: original_info?.width || 1,
+    height: original_info?.height || 1,
+    preview: `${url}?name=medium`,
+    options: [{ label: ext.toUpperCase(), ext, delivery: { type: "direct", url: `${url}?name=orig` } }],
+  };
+}
+
 /** Video links contain their resolution, e.g. /vid/avc1/1280x720/. */
 function qualityLabel(url: string, width: number, height: number): string {
   const size = url.match(/\/(\d+)x(\d+)\//);
@@ -148,12 +173,14 @@ function qualityLabel(url: string, width: number, height: number): string {
   return shortSide > 0 ? `${shortSide}p` : "MP4";
 }
 
-function cleanText(text: string): string {
-  return text
-    .replace(/https:\/\/t\.co\/\w+/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+function cleanText({ text = "", entities }: Tweet): string {
+  const links = new Map(entities?.urls?.map((link) => [link.url, link.display_url]));
+  return tidyText(
+    text
+      // Links that aren't listed only point to the post's own media.
+      .replace(/https:\/\/t\.co\/\w+/g, (url) => links.get(url) ?? "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&"),
+  );
 }

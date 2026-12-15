@@ -4,9 +4,12 @@ export function formatSize(bytes: number): string {
   return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
+/** Threads sometimes sends a different image format than its link says, so trust the file itself. */
+const IMAGE_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
 /** For example `nasa-1863174392466-2-720p.mp4`. The position is only there for posts with several files. */
-export function fileName(post: Post, item: MediaItem, option: MediaOption): string {
+export function fileName(post: Post, item: MediaItem, option: MediaOption, fileType = ""): string {
   const position = post.items.length > 1 ? post.items.indexOf(item) + 1 : null;
   const quality = option.label.toLowerCase() === option.ext ? null : option.label;
-  return `${[post.author, post.id, position, quality].filter(Boolean).join("-")}.${option.ext}`;
+  return `${[post.author, post.id, position, quality].filter(Boolean).join("-")}.${IMAGE_EXTENSIONS[fileType] ?? option.ext}`;
 }

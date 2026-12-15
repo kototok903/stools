@@ -1,10 +1,11 @@
+import close from "@material-symbols/svg-400/sharp/close.svg?raw";
 import { useRef, useState } from "preact/hooks";
 import { parsePostUrl } from "../shared/post-url";
 import type { MediaItem, MediaOption, Post } from "../shared/types";
 import logo from "./assets/logo.webp";
 import { Header } from "./components/header";
-import { MediaPanel } from "./components/media-panel";
-import { PlatformIcon } from "./components/platform-icon";
+import { Icon } from "./components/icon";
+import { EmptyPanel, MediaPanel } from "./components/media-panel";
 import { StatusBar, type Status } from "./components/status-bar";
 import { resolvePost } from "./lib/api";
 import { createFile, saveFile } from "./lib/download";
@@ -16,10 +17,9 @@ export function App() {
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<Status | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const lookup = useRef<AbortController>(null);
   const save = useRef<AbortController>(null);
-
-  const platform = parsePostUrl(link)?.platform;
 
   function changeLink(value: string) {
     lookup.current?.abort();
@@ -27,6 +27,11 @@ export function App() {
     setPost(null);
     setLooking(false);
     setError("");
+  }
+
+  function clearLink() {
+    changeLink("");
+    input.current?.focus();
   }
 
   async function find(value: string) {
@@ -51,9 +56,9 @@ export function App() {
 
   /** A pasted post link needs no button press. */
   function handlePaste(event: ClipboardEvent) {
-    const input = event.currentTarget as HTMLInputElement;
+    const field = event.currentTarget as HTMLInputElement;
     const text = event.clipboardData?.getData("text").trim() ?? "";
-    const replacesAll = input.selectionEnd! - input.selectionStart! === input.value.length;
+    const replacesAll = field.selectionEnd! - field.selectionStart! === field.value.length;
     if (!replacesAll || !parsePostUrl(text)) return;
     event.preventDefault();
     void find(text);
@@ -63,11 +68,11 @@ export function App() {
     if (!post) return;
     const controller = new AbortController();
     save.current = controller;
-    const name = fileName(post, item, option);
     setError("");
     setSaving({ text: `Saving ${option.label}…`, progress: 0 });
     try {
       const file = await createFile(option, controller.signal, setSaving);
+      const name = fileName(post, item, option, file.type);
       saveFile(file, name);
       setSaving({ text: `Saved ${name}` });
       setTimeout(() => save.current === controller && setSaving(null), 2500);
@@ -94,8 +99,8 @@ export function App() {
           }}
         >
           <label class="field">
-            {platform && <PlatformIcon platform={platform} />}
             <input
+              ref={input}
               type="text"
               inputMode="url"
               enterkeyhint="go"
@@ -109,17 +114,24 @@ export function App() {
               onInput={(event) => changeLink(event.currentTarget.value)}
               onPaste={handlePaste}
             />
+            {link && (
+              <button type="button" class="clear" aria-label="Clear link" title="Clear link" onClick={clearLink}>
+                <Icon svg={close} />
+              </button>
+            )}
           </label>
           <button class="button submit" disabled={looking}>
             Get it
           </button>
         </form>
+        {post?.items.length === 0 && <EmptyPanel platform={post.platform} author={post.author} text={post.text} />}
         {post?.items.map((item, index) => (
           <MediaPanel
             key={item.preview}
             item={item}
+            platform={post.platform}
             author={post.author}
-            text={index === 0 ? post.title : ""}
+            text={index === 0 ? post.text : ""}
             position={post.items.length > 1 ? `${index + 1} of ${post.items.length}` : ""}
             disabled={busy}
             onSave={(option) => void saveOption(item, option)}

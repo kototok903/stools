@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { parsePostUrl, PLATFORM_NAMES } from "../shared/post-url.js";
+import { parsePostUrl } from "../shared/post-url.js";
 import type { ApiError, Post } from "../shared/types.js";
 import { PostError } from "./errors.js";
+import { openFile, prepareVideo } from "./prepare.js";
 import { providers } from "./providers/index.js";
 
 /** The whole API. `api/index.ts` runs it on Vercel, `server/serve.ts` when self-hosted. */
@@ -9,18 +10,36 @@ export const app = new Hono().basePath("/api");
 
 app.get("/resolve", async (c) => {
   const post = parsePostUrl(c.req.query("url") ?? "");
-  if (!post) throw new PostError("That isn’t a link to a post. Paste one from X or Threads.", 400);
+  if (!post) throw new PostError("That isn’t a link to a post. Paste one from X, Threads or YouTube.", 400);
 
-  const provider = providers[post.platform];
-  if (!provider) {
-    throw new PostError(`${PLATFORM_NAMES[post.platform]} isn’t supported here yet. Paste a link from X or Threads.`);
-  }
-
-  const result = await provider(post);
+  const result = await providers[post.platform](post);
 
   // Media links stay valid for days, so a short shared cache is safe.
   c.header("Cache-Control", "public, max-age=60, s-maxage=300");
   return c.json<Post>(result);
+});
+
+/** Makes a file on the server, for media the browser can't download itself. */
+app.post("/prepare", (c) => {
+  const { id = "", format = "" } = c.req.query();
+  if (!/^[\w-]{11}$/.test(id) || !/^[\w-]+(\+[\w-]+)?$/.test(format)) throw new PostError("Not a valid request.", 400);
+  return c.body(prepareVideo(id, format), 200, {
+    "Content-Type": "application/x-ndjson",
+    "Cache-Control": "no-store",
+  });
+});
+
+app.get("/files/:job", async (c) => {
+  const file = await openFile(c.req.param("job"));
+  if (!file) throw new PostError("This file is no longer here. Save it again.", 404);
+  return new Response(file.body, {
+    headers: {
+      "Content-Type": "video/mp4",
+      "Content-Length": String(file.size),
+      "Content-Disposition": "attachment",
+      "Cache-Control": "no-store",
+    },
+  });
 });
 
 app.notFound((c) => c.json<ApiError>({ error: "Not found." }, 404));

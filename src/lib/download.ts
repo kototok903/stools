@@ -1,17 +1,23 @@
-import type { MediaOption } from "../../shared/types";
+import type { MediaOption, PrepareEvent } from "../../shared/types";
 import type { Status } from "../components/status-bar";
 import { formatSize } from "./format";
 
 type Report = (status: Status) => void;
 
-/** Downloads an option and, if needed, converts it. The converters load only when used. */
-export async function createFile(option: MediaOption, signal: AbortSignal, report: Report): Promise<Blob> {
+/**
+ * Downloads an option and, if needed, converts it. The converters load only when used.
+ * Returns a link instead when the server made the file, so the browser can download it without
+ * holding it all in memory.
+ */
+export async function createFile(option: MediaOption, signal: AbortSignal, report: Report): Promise<Blob | string> {
   const { label, delivery } = option;
 
   if (delivery.type === "direct") {
     const [file] = await download([delivery.url], label, signal, report);
     return file!;
   }
+
+  if (delivery.type === "server") return prepare(delivery.url, label, signal, report);
 
   if (delivery.type === "merge") {
     const converter = import("./merge");
@@ -45,14 +51,40 @@ async function download(urls: string[], label: string, signal: AbortSignal, repo
         loaded += value.length;
         if (performance.now() - lastReport < 50 && loaded < total) continue;
         lastReport = performance.now();
-        report({
-          text: `Saving ${label}: ${formatSize(loaded)}${total ? ` of ${formatSize(total)}` : ""}`,
-          progress: total ? Math.min(loaded / total, 1) : 0,
-        });
+        report(savingStatus(label, loaded, total));
       }
       return new Blob(chunks, { type: response.headers.get("content-type") ?? "" });
     }),
   );
+}
+
+function savingStatus(label: string, loaded: number, total: number): Status {
+  return {
+    text: `Saving ${label}: ${formatSize(loaded)}${total ? ` of ${formatSize(total)}` : ""}`,
+    progress: total ? Math.min(loaded / total, 1) : 0,
+  };
+}
+
+async function prepare(url: string, label: string, signal: AbortSignal, report: Report): Promise<string> {
+  const response = await fetch(url, { method: "POST", signal }).catch(() => null);
+  if (!response?.ok) throw new Error("Couldn’t reach STools. Check your connection and try again.");
+
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) throw new Error("The server stopped before the file was ready. Try again.");
+    const lines = (text + decoder.decode(value, { stream: true })).split("\n");
+    text = lines.pop() ?? "";
+    for (const line of lines) {
+      const event = JSON.parse(line) as PrepareEvent;
+      if (event.type === "file") return event.url;
+      if (event.type === "error") throw new Error(event.error);
+      if (event.type === "joining") report({ text: "Putting video and sound together…", progress: 1 });
+      else report(savingStatus(label, event.loaded, event.total));
+    }
+  }
 }
 
 async function request(url: string, signal: AbortSignal): Promise<Response> {
@@ -61,11 +93,11 @@ async function request(url: string, signal: AbortSignal): Promise<Response> {
   return response;
 }
 
-export function saveFile(file: Blob, name: string) {
+export function saveFile(file: Blob | string, name: string) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
+  link.href = typeof file === "string" ? file : URL.createObjectURL(file);
   link.download = name;
   link.click();
   // Some browsers start reading the file only after the click has finished.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  if (typeof file !== "string") setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

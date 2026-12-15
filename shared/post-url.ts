@@ -8,12 +8,6 @@ export interface PostUrl {
   id?: string;
 }
 
-export const PLATFORM_NAMES: Record<Platform, string> = {
-  x: "X",
-  threads: "Threads",
-  youtube: "YouTube",
-};
-
 /** Works out which platform a pasted link belongs to. Returns null if it isn't a post link. */
 export function parsePostUrl(input: string): PostUrl | null {
   const text = input.trim();
@@ -42,9 +36,9 @@ export function parsePostUrl(input: string): PostUrl | null {
   if (host === "youtu.be" || host === "youtube.com" || host === "music.youtube.com") {
     const id =
       host === "youtu.be"
-        ? path.match(/^\/([\w-]{11})/)?.[1]
-        : (path.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1] ?? url.searchParams.get("v"));
-    return id ? { platform: "youtube", id, url: `https://www.youtube.com/watch?v=${id}` } : null;
+        ? path.slice(1)
+        : (path.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? url.searchParams.get("v") ?? "");
+    return /^[\w-]{11}$/.test(id) ? { platform: "youtube", id, url: `https://www.youtube.com/watch?v=${id}` } : null;
   }
 
   return null;

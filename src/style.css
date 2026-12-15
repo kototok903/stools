@@ -290,6 +290,34 @@ form {
   box-shadow: 0 0 0 2px var(--field);
 }
 
+.cover {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover .icon {
+  position: absolute;
+  inset: 0;
+  width: 56px;
+  height: 56px;
+  margin: auto;
+  padding: 8px;
+  background: #000a;
+  color: #fff;
+}
+
+.cover:hover .icon {
+  background: #000d;
+}
+
 .empty {
   --ratio: 16 / 9;
   display: flex;

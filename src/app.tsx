@@ -39,7 +39,7 @@ export function App() {
   async function find(value: string) {
     changeLink(value);
     if (!parsePostUrl(value)) {
-      setError("That isn’t a link to a post. Paste one from X or Threads.");
+      setError("That isn’t a link to a post. Paste one from X, Threads or YouTube.");
       return;
     }
 
@@ -91,9 +91,11 @@ export function App() {
     setSaving({ text: `Saving ${option.label}…`, progress: 0 });
     try {
       const file = await createFile(option, controller.signal, setSaving);
-      const name = fileName(post, item, option, file.type);
+      const isLink = typeof file === "string";
+      const name = fileName(post, item, option, isLink ? undefined : file.type);
       saveFile(file, name);
-      setSaving({ text: `Saved ${name}` });
+      // With a link, the browser's own download is only starting now.
+      setSaving({ text: `${isLink ? "Downloading" : "Saved"} ${name}` });
       setTimeout(() => save.current === controller && setSaving(null), 2500);
     } catch (reason) {
       setSaving(null);

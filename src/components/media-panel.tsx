@@ -1,4 +1,6 @@
 import hideImage from "@material-symbols/svg-400/sharp/hide_image.svg?raw";
+import playArrow from "@material-symbols/svg-400/sharp/play_arrow-fill.svg?raw";
+import { useState } from "preact/hooks";
 import type { MediaItem, MediaOption, Platform } from "../../shared/types";
 import { formatSize } from "../lib/format";
 import { useFileSize } from "../lib/use-file-size";
@@ -64,6 +66,8 @@ function Preview({ item }: { item: MediaItem }) {
   const style = { "--ratio": item.width / item.height };
   if (item.kind === "image") return <img class="preview" style={style} src={item.preview} alt="Image from the post" />;
 
+  if (item.isEmbed) return <EmbedPreview item={item} />;
+
   const isGif = item.kind === "gif";
   return (
     // `muted` must come before `src`, or Safari refuses to autoplay.
@@ -79,6 +83,31 @@ function Preview({ item }: { item: MediaItem }) {
       preload={isGif ? "auto" : item.poster ? "none" : "metadata"}
       src={item.preview}
     />
+  );
+}
+
+/** Shows only the cover until it's clicked, because embedded players are slow to load. */
+function EmbedPreview({ item }: { item: MediaItem }) {
+  const [playing, setPlaying] = useState(false);
+  const style = { "--ratio": item.width / item.height };
+  if (playing) {
+    return (
+      <iframe
+        class="preview"
+        style={style}
+        src={`${item.preview}?autoplay=1`}
+        title="Video preview"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        // YouTube's player refuses to run without knowing which site it's on.
+        referrerpolicy="strict-origin-when-cross-origin"
+      />
+    );
+  }
+  return (
+    <button type="button" class="preview cover" style={style} aria-label="Play preview" onClick={() => setPlaying(true)}>
+      <img src={item.poster} alt="" />
+      <Icon svg={playArrow} />
+    </button>
   );
 }
 

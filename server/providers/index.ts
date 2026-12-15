@@ -2,8 +2,9 @@ import type { PostUrl } from "../../shared/post-url.js";
 import type { Platform, Post } from "../../shared/types.js";
 import { threads } from "./threads.js";
 import { x } from "./x.js";
+import { youtube } from "./youtube.js";
 
 export type Provider = (post: PostUrl) => Promise<Post>;
 
-/** YouTube will join this list only on servers that have yt-dlp installed. */
-export const providers: Partial<Record<Platform, Provider>> = { x, threads };
+/** YouTube needs yt-dlp on the server. Without it, as on Vercel, it answers with an explanation. */
+export const providers: Record<Platform, Provider> = { x, threads, youtube };

@@ -7,7 +7,9 @@ export type Delivery =
   /** Download separate video and audio tracks, then join them into one MP4. */
   | { type: "merge"; video: string; audio?: string }
   /** Download an MP4, then convert it to a GIF. */
-  | { type: "gif"; url: string };
+  | { type: "gif"; url: string }
+  /** Ask the server to make the file, then download it from there. The answer is a list of `PrepareEvent`s. */
+  | { type: "server"; url: string };
 
 export type ImageExt = "jpg" | "png" | "webp";
 
@@ -26,6 +28,8 @@ export interface MediaItem {
   poster?: string;
   /** An MP4 the browser can play directly, or a screen-sized copy of an image. */
   preview: string;
+  /** The preview is a web page with a player, not a file. */
+  isEmbed?: boolean;
   /** Best quality first. */
   options: MediaOption[];
 }
@@ -39,6 +43,13 @@ export interface Post {
   /** Empty for posts without media. */
   items: MediaItem[];
 }
+
+/** Sent one per line while the server makes a file. */
+export type PrepareEvent =
+  | { type: "progress"; loaded: number; total: number }
+  | { type: "joining" }
+  | { type: "file"; url: string }
+  | { type: "error"; error: string };
 
 export interface ApiError {
   error: string;

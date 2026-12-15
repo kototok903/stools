@@ -12,4 +12,9 @@ server.use("/assets/*", async (c, next) => {
 });
 server.use("*", serveStatic({ root: "./dist" }));
 
-export default { port: Number(process.env.PORT ?? 3000), fetch: server.fetch };
+export default {
+  port: Number(process.env.PORT ?? 3000),
+  fetch: server.fetch,
+  // Bun hangs up after 10 quiet seconds by default, which is too soon for long videos.
+  idleTimeout: 255,
+};

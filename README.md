@@ -2,12 +2,13 @@
 
 Save images, videos, and GIFs from social media posts. You can pick download quality when available.
 
-Built with Vite, Preact and Hono. The server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed.
+Built with Vite, Preact and Hono. For X and Threads, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Supported Social Media
 
 - Twitter/X
 - Threads
+- YouTube (only when self-hosted)
 
 ## Development
 
@@ -26,13 +27,30 @@ bun run typecheck
 - **Vercel:** import the repo. `vercel.json` has the settings.
 - **Your own machine:** `bun run build && bun run start`. Uses port 3000, or whatever `PORT` is set to.
 
+### YouTube
+
+YouTube needs yt-dlp and ffmpeg on the computer running the server. On a Mac:
+
+```sh
+brew install yt-dlp ffmpeg
+```
+
+YouTube changes often, so if videos stop working, update yt-dlp first (`brew upgrade yt-dlp`).
+
+Optional settings, as environment variables:
+
+- `YTDLP_PATH`: where yt-dlp is, if it isn't on your `PATH`.
+- `YTDLP_ARGS`: extra yt-dlp options. If YouTube asks to confirm you're not a bot, `--cookies-from-browser firefox` uses your login from that browser.
+
+Finished videos stay in the system's temporary folder for at least an hour, and are removed the next time someone saves a YouTube video.
+
 ## Structure
 
 - `src/`: the frontend
 - `server/app.ts`: the API, shared by both setups. `api/index.ts` runs it on Vercel and `server/serve.ts` runs it elsewhere.
 - `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts` and list its provider in `server/providers/index.ts`.
 
-X and Threads have no official way to do this, so a provider can break when a site changes.
+None of these sites have an official way to do this, so a provider can break when a site changes.
 
 ### Notes
 

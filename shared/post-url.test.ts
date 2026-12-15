@@ -22,6 +22,8 @@ test.each([
   "https://x.com.evil.com/nasa/status/123",
   "https://evil.com/?u=https://x.com/nasa/status/123",
   "ftp://x.com/nasa/status/123",
+  "https://www.youtube.com/@nasa",
+  "https://www.youtube.com/watch?v=--exec",
 ])("rejects %p", (input) => {
   expect(parsePostUrl(input)).toBeNull();
 });

@@ -117,7 +117,7 @@ export function toPost(id: string, tweet: Tweet): Post {
 }
 
 function toItems(tweet: Tweet): MediaItem[] {
-  return (tweet.mediaDetails ?? []).flatMap((media) => {
+  return (tweet.mediaDetails ?? []).flatMap<MediaItem>((media) => {
     if (media.type === "photo") return toImage(media) ?? [];
 
     const files = (media.video_info?.variants ?? [])

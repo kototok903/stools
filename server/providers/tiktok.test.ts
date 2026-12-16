@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readPage, toImages, toText, toVersions, toVideo } from "./tiktok";
+import { readPage, toFiles, toImages, toText, toVideo } from "./tiktok";
 
 const file = (codec: string, width: number, height: number, bitrate: number) => ({
   CodecType: codec,
@@ -13,7 +13,7 @@ const file = (codec: string, width: number, height: number, bitrate: number) => 
 });
 
 const labels = (files: ReturnType<typeof file>[]) =>
-  toVideo(toVersions(files)).options.map(({ label, size }) => [label, size]);
+  toVideo(toFiles(files)).options.map(({ label, size }) => [label, size]);
 
 test("offers HEVC only for sizes that H.264 doesn't reach", () => {
   const files = [
@@ -25,7 +25,7 @@ test("offers HEVC only for sizes that H.264 doesn't reach", () => {
     file("h266", 2160, 3840, 99),
   ];
   expect(labels(files)).toEqual([["1080p HEVC", 800], ["720p HEVC", 600], ["576p", 900]]);
-  expect(toVideo(toVersions(files)).preview).toBe("https://www.tiktok.com/aweme/v1/play/?h264-576-90");
+  expect(toVideo(toFiles(files)).preview).toBe("https://www.tiktok.com/aweme/v1/play/?h264-576-90");
   // Nearly the same size.
   expect(labels([file("h264", 540, 960, 50), file("h265_hvc1", 576, 1024, 40)])).toEqual([["540p", 500]]);
   expect(labels([file("h265_hvc1", 576, 1024, 40)])).toEqual([["576p HEVC", 400]]);

@@ -3,6 +3,7 @@ import type { MediaItem, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
 import { tidyText } from "../text.js";
 import { BROWSER } from "../user-agent.js";
+import { type Codec, isH264, pickVersions, type Version, versionLabel } from "../versions.js";
 
 /** The parts we use of the post data embedded in a page. */
 export interface TikTokPost {
@@ -25,14 +26,8 @@ interface VideoFile {
   PlayAddr?: { UrlList?: string[]; Width?: number; Height?: number; DataSize?: string | number };
 }
 
-/** One quality of a video. */
-interface Version {
-  url: string;
-  width: number;
-  height: number;
-  size?: number;
-  isHevc: boolean;
-}
+/** A version with its file. */
+type File = Version & { url: string; size?: number };
 
 interface PageData {
   __DEFAULT_SCOPE__?: {
@@ -43,8 +38,8 @@ interface PageData {
 export async function tiktok({ id, url }: PostUrl): Promise<Post> {
   const postId = id ?? (await followShortLink(url));
   const post = await fetchPost(postId);
-  const versions = await Promise.all(toVersions(post.video?.bitrateInfo ?? []).map(withFileLink));
-  const items = versions.length > 0 ? [toVideo(versions, post.video?.cover)] : toImages(post);
+  const files = await Promise.all(toFiles(post.video?.bitrateInfo ?? []).map(withFileLink));
+  const items = files.length > 0 ? [toVideo(files, post.video?.cover)] : toImages(post);
   // Every post has media, so TikTok must be holding it back.
   if (items.length === 0) throw new PostError("TikTok won’t give out this post’s files. It may only be visible when signed in.", 404);
   return { platform: "tiktok", id: postId, author: post.author?.uniqueId || "tiktok", text: toText(post), items };
@@ -79,58 +74,41 @@ export function readPage(html: string): TikTokPost {
   return post;
 }
 
-/**
- * Picks the best file of each size. TikTok often keeps the largest sizes only as HEVC, which plays on fewer devices,
- * so smaller sizes are always H.264.
- */
-export function toVersions(files: VideoFile[]): Version[] {
+export function toFiles(files: VideoFile[]): File[] {
   const all = files
     .toSorted((a, b) => (b.Bitrate ?? 0) - (a.Bitrate ?? 0))
-    .flatMap<Version>(({ CodecType = "", PlayAddr }) => {
+    .flatMap<File>(({ CodecType = "", PlayAddr }) => {
       // The other links only work with TikTok's cookies.
       const url = PlayAddr?.UrlList?.find((link) => link.includes("/aweme/v1/play/"));
-      const isHevc = CodecType.startsWith("h265");
-      if (!url || !(isHevc || CodecType === "h264")) return [];
+      const codec: Codec | null = CodecType === "h264" ? "H.264" : CodecType.startsWith("h265") ? "HEVC" : null;
+      if (!url || !codec) return [];
       const { Width: width = 0, Height: height = 0, DataSize } = PlayAddr!;
-      return { url, width, height, size: Number(DataSize) || undefined, isHevc };
+      return { url, width, height, size: Number(DataSize) || undefined, codec };
     });
-  const largest = Math.max(0, ...all.filter(({ isHevc }) => !isHevc).map(shortSide));
-
-  const versions = new Map<number, Version>();
-  for (const version of all) {
-    const side = shortSide(version);
-    // Sizes can be a few pixels apart, like 540 and 576. That's not worth another format.
-    if (versions.has(side) || (version.isHevc && side < largest * 1.1)) continue;
-    versions.set(side, version);
-  }
-  return [...versions.values()].sort((a, b) => shortSide(b) - shortSide(a));
-}
-
-function shortSide({ width, height }: Version): number {
-  return Math.min(width, height);
+  return pickVersions(all);
 }
 
 /** The links in the page redirect to the file. Its own link also works through our server, which doesn't follow redirects. */
-async function withFileLink(version: Version): Promise<Version> {
-  const response = await fetch(version.url, { redirect: "manual", signal: AbortSignal.timeout(5000) }).catch(() => null);
+async function withFileLink(file: File): Promise<File> {
+  const response = await fetch(file.url, { redirect: "manual", signal: AbortSignal.timeout(5000) }).catch(() => null);
   await response?.body?.cancel();
-  return { ...version, url: response?.headers.get("location") ?? version.url };
+  return { ...file, url: response?.headers.get("location") ?? file.url };
 }
 
-export function toVideo(versions: Version[], poster?: string): MediaItem {
-  const best = versions[0]!;
+export function toVideo(files: File[], poster?: string): MediaItem {
+  const best = files[0]!;
   return {
     kind: "video",
     width: best.width || 9,
     height: best.height || 16,
     poster,
     // Not every browser plays HEVC.
-    preview: (versions.find(({ isHevc }) => !isHevc) ?? best).url,
-    options: versions.map((version) => ({
-      label: `${shortSide(version) ? `${shortSide(version)}p` : "MP4"}${version.isHevc ? " HEVC" : ""}`,
+    preview: (files.find(isH264) ?? best).url,
+    options: files.map((file) => ({
+      label: versionLabel(file),
       ext: "mp4",
-      size: version.size,
-      delivery: { type: "direct", url: version.url },
+      size: file.size,
+      delivery: { type: "direct", url: file.url },
     })),
   };
 }

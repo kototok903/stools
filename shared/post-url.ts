@@ -8,7 +8,7 @@ export interface PostUrl {
   id?: string;
 }
 
-export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram, TikTok, Pinterest or YouTube.";
+export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram, TikTok, Pinterest or YouTube, or to a Facebook video.";
 
 /** Works out which platform a pasted link belongs to. Returns null if it isn't a post link. */
 export function parsePostUrl(input: string): PostUrl | null {
@@ -40,6 +40,21 @@ export function parsePostUrl(input: string): PostUrl | null {
     if (share) return { platform: "instagram", url: `https://www.instagram.com${share[0]}/` };
     const id = path.match(/^(?:\/[\w.]+)?\/(?:p|reels?|tv)\/(?!audio\/)([\w-]+)/)?.[1];
     return id ? { platform: "instagram", id, url: `https://www.instagram.com/p/${id}/` } : null;
+  }
+
+  // Only videos, so links to other posts aren't recognized.
+  if (host === "facebook.com" || host === "web.facebook.com") {
+    const id =
+      path.match(/^\/(?:reel|[\w.-]+\/videos(?:\/[^/]+)?)\/(\d+)\/?$/)?.[1] ??
+      (/^\/(?:watch(?:\/live)?|video\.php)\/?$/.test(path) ? url.searchParams.get("v")?.match(/^\d+$/)?.[0] : undefined);
+    if (id) return { platform: "facebook", id, url: `https://www.facebook.com/watch/?v=${id}` };
+    const share = path.match(/^\/share\/(?:[rv]\/)?\w+/);
+    return share ? { platform: "facebook", url: `https://www.facebook.com${share[0]}/` } : null;
+  }
+
+  if (host === "fb.watch") {
+    const code = path.match(/^\/([\w-]+)\/?$/)?.[1];
+    return code ? { platform: "facebook", url: `https://fb.watch/${code}/` } : null;
   }
 
   if (host === "tiktok.com") {

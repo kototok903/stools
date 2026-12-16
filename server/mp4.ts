@@ -1,11 +1,14 @@
+import { type Codec, readCodec } from "./versions.js";
+
 export interface Mp4Info {
   url: string;
   width: number;
   height: number;
   size: number;
+  codec?: Codec;
 }
 
-/** Reads a video's real size from the start of the file. Returns null if there's no such file. */
+/** Reads a video's real size and codec from the start of the file. Returns null if there's no such file. */
 export async function inspectMp4(url: string): Promise<Mp4Info | null> {
   try {
     const response = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(5000) });
@@ -14,7 +17,8 @@ export async function inspectMp4(url: string): Promise<Mp4Info | null> {
       await response.body?.cancel();
       return null;
     }
-    return { url, size, ...(readDimensions(await response.arrayBuffer()) ?? { width: 0, height: 0 }) };
+    const start = await response.arrayBuffer();
+    return { url, size, codec: findCodec(start), ...(readDimensions(start) ?? { width: 0, height: 0 }) };
   } catch {
     return null;
   }
@@ -34,4 +38,13 @@ export function readDimensions(start: ArrayBuffer): { width: number; height: num
     if (width && height) return { width, height };
   }
   return null;
+}
+
+/** Each track has an `stsd` box, which starts with the name of its codec after some other fields. */
+export function findCodec(start: ArrayBuffer): Codec | undefined {
+  const text = new TextDecoder("latin1").decode(start);
+  for (let i = text.indexOf("stsd"); i !== -1; i = text.indexOf("stsd", i + 4)) {
+    const codec = readCodec(text.slice(i + 16, i + 20));
+    if (codec) return codec;
+  }
 }

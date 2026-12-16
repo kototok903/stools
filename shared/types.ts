@@ -1,4 +1,4 @@
-export type Platform = "x" | "threads" | "instagram" | "tiktok" | "bluesky" | "pinterest" | "youtube" | "youtube-comment";
+export type Platform = "x" | "threads" | "instagram" | "facebook" | "tiktok" | "bluesky" | "pinterest" | "youtube" | "youtube-comment";
 
 /** How the browser turns an option into a file. */
 export type Delivery =

@@ -1,11 +1,7 @@
 import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
+import { findObjects } from "../embedded-json.js";
 import { PostError } from "../errors.js";
-
-/**
- * What Threads and Instagram have in common. Both are made by Meta, and embed posts in their pages the same way.
- * They only do it for search engines.
- */
-const USER_AGENT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+import { SEARCH_ENGINE } from "../user-agent.js";
 
 interface ImageFile {
   url: string;
@@ -32,10 +28,13 @@ export interface MetaPost {
 
 type ToPost = (code: string, post: MetaPost) => Post;
 
-/** Loads a post's page and reads the post from it. `codePattern` finds the post's code in the page's address. */
+/**
+ * Loads a post's page and reads the post from it. Threads and Instagram embed posts in their pages the same way,
+ * but only for search engines. `codePattern` finds the post's code in the page's address.
+ */
 export async function fetchMetaPost(site: string, url: string, codePattern: RegExp, toPost: ToPost): Promise<Post> {
   const response = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT },
+    headers: { "User-Agent": SEARCH_ENGINE },
     signal: AbortSignal.timeout(9000),
   });
   if (response.status === 404) throw new PostError(`This ${site} post doesn’t exist.`, 404);
@@ -53,28 +52,13 @@ export async function fetchMetaPost(site: string, url: string, codePattern: RegE
 /** The page also holds replies and suggested posts, so match on the post's own code. */
 export function findPost(html: string, code: string, toPost: ToPost): Post | null {
   let withoutMedia: Post | null = null;
-  for (const [, json] of html.matchAll(/<script\b[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)) {
-    if (!json?.includes(code)) continue;
-    let data: unknown;
-    try {
-      data = JSON.parse(json);
-    } catch {
-      continue;
-    }
-    for (const found of postsIn(data)) {
-      if (found.code !== code) continue;
-      const post = toPost(code, found);
-      if (post.items.length > 0) return post;
-      withoutMedia ??= post;
-    }
+  for (const found of findObjects(html, code) as Iterable<MetaPost>) {
+    if (found.code !== code) continue;
+    const post = toPost(code, found);
+    if (post.items.length > 0) return post;
+    withoutMedia ??= post;
   }
   return withoutMedia;
-}
-
-function* postsIn(value: unknown): Generator<MetaPost> {
-  if (typeof value !== "object" || value === null) return;
-  if ("code" in value) yield value as MetaPost;
-  for (const child of Object.values(value)) yield* postsIn(child);
 }
 
 export function toItems(post: MetaPost): MediaItem[] {
@@ -184,6 +168,9 @@ interface Track {
   url: string;
   width: number;
   height: number;
+  /** Such as `avc1.64001f`. */
+  codecs: string;
+  bitrate: number;
   size?: number;
 }
 
@@ -199,6 +186,8 @@ export function parseManifest(xml: string): { videos: Track[]; audio?: Track } {
       url,
       width: Number(read("width") ?? 0),
       height: Number(read("height") ?? 0),
+      codecs: read("codecs") ?? "",
+      bitrate: Number(read("bandwidth") ?? 0),
       size: Number(read("FBContentLength")) || undefined,
     };
     if (read("mimeType")?.startsWith("audio/")) audio ??= track;

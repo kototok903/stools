@@ -10,6 +10,6 @@ const IMAGE_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/p
 /** For example `nasa-1863174392466-2-720p.mp4`. The position is only there for posts with several files. */
 export function fileName(post: Post, item: MediaItem, option: MediaOption, fileType = ""): string {
   const position = post.items.length > 1 ? post.items.indexOf(item) + 1 : null;
-  const quality = option.label.toLowerCase() === option.ext ? null : option.label;
+  const quality = option.label.toLowerCase() === option.ext ? null : option.label.replaceAll(" ", "-");
   return `${[post.author, post.id, position, quality].filter(Boolean).join("-")}.${IMAGE_EXTENSIONS[fileType] ?? option.ext}`;
 }

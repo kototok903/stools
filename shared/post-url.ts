@@ -8,7 +8,7 @@ export interface PostUrl {
   id?: string;
 }
 
-export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram, Pinterest or YouTube.";
+export const NOT_A_POST = "That isn’t a link to a post. Paste one from X, Bluesky, Threads, Instagram, TikTok, Pinterest or YouTube.";
 
 /** Works out which platform a pasted link belongs to. Returns null if it isn't a post link. */
 export function parsePostUrl(input: string): PostUrl | null {
@@ -40,6 +40,18 @@ export function parsePostUrl(input: string): PostUrl | null {
     if (share) return { platform: "instagram", url: `https://www.instagram.com${share[0]}/` };
     const id = path.match(/^(?:\/[\w.]+)?\/(?:p|reels?|tv)\/(?!audio\/)([\w-]+)/)?.[1];
     return id ? { platform: "instagram", id, url: `https://www.instagram.com/p/${id}/` } : null;
+  }
+
+  if (host === "tiktok.com") {
+    const id = path.match(/^\/(?:@[\w.-]*\/(?:video|photo)|v)\/(\d+)/)?.[1];
+    if (id) return { platform: "tiktok", id, url: `https://www.tiktok.com/@/video/${id}` };
+    const share = path.match(/^\/t\/\w+/);
+    return share ? { platform: "tiktok", url: `https://www.tiktok.com${share[0]}/` } : null;
+  }
+
+  if (host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+    const code = path.match(/^\/(\w+)\/?$/)?.[1];
+    return code ? { platform: "tiktok", url: `https://${host}/${code}/` } : null;
   }
 
   if (host === "bsky.app") {

@@ -6,10 +6,7 @@ import { findStreams } from "../hls.js";
 import { inspectMp4, type Mp4Info } from "../mp4.js";
 import type { Capabilities } from "../provider.js";
 import { tidyText } from "../text.js";
-
-/** Pinterest refuses requests that don't look like a browser. */
-const USER_AGENT =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+import { BROWSER } from "../user-agent.js";
 
 /** Pinterest sometimes asks a visitor to log in, then answers when asked again. More tries could prolong a block. */
 const ATTEMPTS = 3;
@@ -76,7 +73,7 @@ async function fetchPin(id: string): Promise<Pin> {
   let status = 0;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const response = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, "X-Pinterest-PWS-Handler": "www/[username].js" },
+      headers: { "User-Agent": BROWSER, "X-Pinterest-PWS-Handler": "www/[username].js" },
       signal: AbortSignal.timeout(6000),
     });
     status = response.status;

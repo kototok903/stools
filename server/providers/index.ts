@@ -4,6 +4,7 @@ import { bluesky } from "./bluesky.js";
 import { instagram } from "./instagram.js";
 import { pinterest } from "./pinterest.js";
 import { threads } from "./threads.js";
+import { tiktok } from "./tiktok.js";
 import { x } from "./x.js";
 import { youtube } from "./youtube.js";
 import { youtubeComment } from "./youtube-comment.js";
@@ -12,6 +13,7 @@ export const providers: Record<Platform, Provider> = {
   x,
   threads,
   instagram,
+  tiktok,
   bluesky,
   pinterest,
   youtube,

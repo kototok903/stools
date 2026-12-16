@@ -10,6 +10,7 @@ Built with Vite, Preact and Hono. For most platforms, the server only looks up a
 - Bluesky
 - Threads
 - Instagram
+- TikTok
 - Pinterest (better with `ALLOW_PROXY`)
 - YouTube (needs `ALLOW_PROXY` and yt-dlp)
 - YouTube Comments GIFs (better with `ALLOW_PROXY`)

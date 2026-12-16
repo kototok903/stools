@@ -20,7 +20,7 @@ export function createApp({ ytDlp, proxy = allowsProxy(process.env.ALLOW_PROXY) 
 
     const result = await providers[post.platform](post, { proxy, ytDlp });
 
-    // Media links stay valid for days, so a short shared cache is safe.
+    // Media links stay valid for hours, so a short shared cache is safe.
     c.header("Cache-Control", "public, max-age=60, s-maxage=300");
     return c.json<Post>(result);
   });

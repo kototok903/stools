@@ -6,6 +6,7 @@ export const PLATFORMS: Record<Platform, string> = {
   bluesky: "Bluesky",
   threads: "Threads",
   instagram: "Instagram",
+  tiktok: "TikTok",
   pinterest: "Pinterest",
   youtube: "YouTube",
   "youtube-comment": "YouTube comment",

@@ -30,6 +30,7 @@ test.each([
   "pbs.twimg.com/a.jpg",
   "scontent-dfw5-1.cdninstagram.com/a.mp4",
   "scontent.xx.fbcdn.net/a.mp4",
+  "v16m-default.tiktokcdn-us.com/a.mp4",
 ])("passes along %s", async (path) => {
   answerWith(new Response("file"));
   expect(await (await openMedia(path, browser()))!.text()).toBe("file");

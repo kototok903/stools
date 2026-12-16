@@ -11,6 +11,9 @@ const HOSTS = [
   "pbs.twimg.com",
   ".cdninstagram.com",
   ".fbcdn.net",
+  ".tiktokcdn.com",
+  ".tiktokcdn-us.com",
+  ".tiktokcdn-eu.com",
 ];
 
 function isAllowed(host: string): boolean {

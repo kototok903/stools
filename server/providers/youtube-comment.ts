@@ -1,8 +1,8 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaItem, Post } from "../../shared/types.js";
+import { viaProxy } from "../../shared/via-proxy.js";
 import { PostError } from "../errors.js";
 import type { Capabilities } from "../provider.js";
-import { viaProxy } from "../proxy.js";
 import { tidyText } from "../text.js";
 
 /** The parts we use of YouTube's answer. The layout only has keys, which lead to the contents in `mutations`. */

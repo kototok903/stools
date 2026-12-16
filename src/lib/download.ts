@@ -1,5 +1,6 @@
 import type { MediaOption, PrepareEvent } from "../../shared/types";
 import type { Status } from "../components/status-bar";
+import { fetchMedia } from "./fetch-media";
 import { formatSize } from "./format";
 
 type Report = (status: Status) => void;
@@ -44,7 +45,7 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
 
 async function download(urls: string[], label: string, signal: AbortSignal, report: Report): Promise<Blob[]> {
   const responses = await Promise.all(urls.map((url) => request(url, signal)));
-  const sizes = responses.map(({ headers }) => Number(headers.get("content-length") ?? headers.get("x-file-size")));
+  const sizes = responses.map(fileSize);
   const total = sizes.every(Boolean) ? sizes.reduce((sum, size) => sum + size, 0) : 0;
 
   let loaded = 0;
@@ -65,6 +66,11 @@ async function download(urls: string[], label: string, signal: AbortSignal, repo
       return new Blob(chunks, { type: response.headers.get("content-type") ?? "" });
     }),
   );
+}
+
+/** Our server's answers can lack the usual header. */
+export function fileSize({ headers }: Response): number {
+  return Number(headers.get("content-length") ?? headers.get("x-file-size"));
 }
 
 function savingStatus(label: string, loaded: number, total: number): Status {
@@ -97,8 +103,8 @@ async function prepare(url: string, label: string, signal: AbortSignal, report: 
 }
 
 async function request(url: string, signal: AbortSignal): Promise<Response> {
-  const response = await fetch(url, { signal }).catch(() => null);
-  if (!response?.ok) throw new Error("The download failed. Press “Get it” for a fresh link and try again.");
+  const response = await fetchMedia(url, { signal });
+  if (!response.ok) throw new Error("The download failed. Press “Get it” for a fresh link and try again.");
   return response;
 }
 

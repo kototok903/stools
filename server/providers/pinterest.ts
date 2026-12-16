@@ -1,10 +1,10 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { Delivery, ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
+import { viaProxy } from "../../shared/via-proxy.js";
 import { PostError } from "../errors.js";
 import { findStreams } from "../hls.js";
 import { inspectMp4, type Mp4Info } from "../mp4.js";
 import type { Capabilities } from "../provider.js";
-import { viaProxy } from "../proxy.js";
 import { tidyText } from "../text.js";
 
 /** Pinterest refuses requests that don't look like a browser. */

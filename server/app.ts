@@ -49,11 +49,11 @@ export function allowsProxy(setting = ""): boolean {
   return !/^(false|0|no|off)$/i.test(setting.trim());
 }
 
-/** Passes along files from sites that don't let the browser save them itself. */
+/** Passes along files that the browser can't get from their site itself. */
 function addProxyRoute(app: Hono) {
   app.get("/media/*", async (c) => {
     const { pathname, search } = new URL(c.req.url);
-    const media = await openMedia(pathname.replace("/api/media/", "") + search, c.req.raw.signal);
+    const media = await openMedia(pathname.replace("/api/media/", "") + search, c.req.raw);
     if (!media) throw new PostError("This file isn’t available.", 404);
     return media;
   });

@@ -3,7 +3,7 @@ import contentPaste from "@material-symbols/svg-400/sharp/content_paste.svg?raw"
 import search from "@material-symbols/svg-400/sharp/search.svg?raw";
 import { useRef, useState } from "preact/hooks";
 import { NOT_A_POST, parsePostUrl } from "../shared/post-url";
-import type { MediaItem, MediaOption, Post } from "../shared/types";
+import type { Delivery, MediaItem, MediaOption, Post } from "../shared/types";
 import logo from "./assets/logo.webp";
 import { Header } from "./components/header";
 import { Icon } from "./components/icon";
@@ -11,6 +11,7 @@ import { EmptyPanel, MediaPanel } from "./components/media-panel";
 import { StatusBar, type Status } from "./components/status-bar";
 import { resolvePost } from "./lib/api";
 import { createFile, saveFile } from "./lib/download";
+import { BlockedError } from "./lib/fetch-media";
 import { fileName } from "./lib/format";
 
 export function App() {
@@ -99,7 +100,16 @@ export function App() {
       setTimeout(() => save.current === controller && setSaving(null), 2500);
     } catch (reason) {
       setSaving(null);
-      if (!controller.signal.aborted) setError(messageOf(reason));
+      if (controller.signal.aborted) return;
+      if (!(reason instanceof BlockedError)) {
+        setError(messageOf(reason));
+        return;
+      }
+      const { host } = new URL(reason.url);
+      const hasLink = item.options.some(({ delivery }) => delivery.type === "open" || isFileFrom(host, delivery));
+      setError(hasLink ? `${reason.message} Or open the file in a new tab and save it from there.` : reason.message);
+      // Another post may have been found in the meantime.
+      setPost((current) => (current === post ? withLinks(post, host) : current));
     }
   }
 
@@ -192,6 +202,18 @@ export function App() {
       </main>
     </>
   );
+}
+
+/** Browsers block files inside pages, but not in a tab of their own. So buttons for that site's files become links. */
+function withLinks(post: Post, host: string): Post {
+  const toLink = (option: MediaOption): MediaOption =>
+    isFileFrom(host, option.delivery) ? { ...option, delivery: { type: "open", url: option.delivery.url } } : option;
+  return { ...post, items: post.items.map((item) => ({ ...item, options: item.options.map(toLink) })) };
+}
+
+/** Whether it's a whole file from that site, so it can be opened as it is. */
+function isFileFrom(host: string, delivery: Delivery): delivery is Extract<Delivery, { type: "direct" }> {
+  return delivery.type === "direct" && new URL(delivery.url, location.href).host === host;
 }
 
 function messageOf(reason: unknown): string {

@@ -2,7 +2,7 @@
 
 Save images, videos, and GIFs from social media posts. You can pick download quality when available.
 
-Built with Vite, Preact and Hono. For most sites, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. Pinterest doesn't allow that, so its files pass through the server. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Built with Vite, Preact and Hono. For most platforms, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. For platforms that don't allow this and as a fallback, the files pass through the server. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Supported Social Media
 
@@ -40,6 +40,7 @@ Pinterest and YouTube files have to pass through the server. This is on by defau
 - **Pinterest images and GIFs, and YouTube comments GIFs** are shown at full quality without save buttons. Save them manually.
 - **Pinterest videos** open in a new tab, to save from there.
 - **YouTube videos** don't work.
+- **Files the browser blocks** have no preview. Videos and images can be opened in a new tab, to save from there, but GIFs don't work.
 
 Turn it off if hosting on services that don't allow using themselves as proxies (e.g., Vercel).
 

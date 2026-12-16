@@ -9,12 +9,15 @@ declare module "gifenc" {
       width: number,
       height: number,
       options: {
-        palette: Palette;
+        /** Frames without one use the first frame's. */
+        palette?: Palette;
         /** Milliseconds. */
         delay: number;
         transparent?: boolean;
         /** Which color of the palette is see-through. */
         transparentIndex?: number;
+        /** What happens to the frame before the next one is drawn. */
+        dispose?: number;
       },
     ): void;
     finish(): void;

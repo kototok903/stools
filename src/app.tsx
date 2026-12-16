@@ -12,7 +12,7 @@ import { StatusBar, type Status } from "./components/status-bar";
 import { resolvePost } from "./lib/api";
 import { createFile, saveFile } from "./lib/download";
 import { BlockedError } from "./lib/fetch-media";
-import { fileName } from "./lib/format";
+import { describeAudio, fileName } from "./lib/format";
 
 export function App() {
   const [link, setLink] = useState("");
@@ -91,7 +91,12 @@ export function App() {
     setError("");
     setSaving({ text: `Saving ${option.label}…`, progress: 0 });
     try {
-      const file = await createFile(option, controller.signal, setSaving);
+      const audioInfo = {
+        ...describeAudio(post, item, parsePostUrl(link)?.url),
+        cover: item.poster,
+        hasSquareCover: item.kind === "audio",
+      };
+      const file = await createFile(option, audioInfo, controller.signal, setSaving);
       const isLink = typeof file === "string";
       const name = fileName(post, item, option, isLink ? undefined : file.type);
       saveFile(file, name);
@@ -189,7 +194,7 @@ export function App() {
             item={item}
             platform={post.platform}
             author={post.author}
-            text={index === 0 ? post.text : ""}
+            text={index === 0 ? post.text : item.kind === "audio" ? soundName(item) : ""}
             position={
               post.items.length > 1
                 ? `${index + 1} of ${post.items.length}`
@@ -214,6 +219,11 @@ function withLinks(post: Post, host: string): Post {
 /** Whether it's a whole file from that site, so it can be opened as it is. */
 function isFileFrom(host: string, delivery: Delivery): delivery is Extract<Delivery, { type: "direct" }> {
   return delivery.type === "direct" && new URL(delivery.url, location.href).host === host;
+}
+
+/** For the sound of a photo post, which isn't described by the post's text. */
+function soundName({ tags }: MediaItem): string {
+  return [tags?.title, tags?.artist].filter(Boolean).join(" – ");
 }
 
 function messageOf(reason: unknown): string {

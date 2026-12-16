@@ -1,6 +1,7 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { Delivery, ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
 import { viaProxy } from "../../shared/via-proxy.js";
+import { toAudioOption, withAudio } from "../audio.js";
 import { PostError } from "../errors.js";
 import { findStreams } from "../hls.js";
 import { inspectMp4, type Mp4Info } from "../mp4.js";
@@ -166,7 +167,7 @@ async function toVideo({ video, cover }: Extract<Part, { video: Video }>, proxy:
   const mp4s = files.filter((file) => file !== null);
   const { width, height } = mp4s.find((file) => file.width) ?? streams[0] ?? { width: 16, height: 9 };
   if (mp4s.length === 0 && streams.length === 0) return null;
-  return {
+  const item: MediaItem = {
     kind: "video",
     width,
     height,
@@ -174,6 +175,12 @@ async function toVideo({ video, cover }: Extract<Part, { video: Video }>, proxy:
     preview: mp4s[0]?.url ?? playlist!,
     options: toOptions(mp4s, streams, proxy),
   };
+  // Like with other files, the browser can only read these through us.
+  if (!proxy) return item;
+  if (mp4s[0]) return withAudio(item, { urls: [mp4s[0].url], toLink: viaProxy });
+  const stream = item.options[0]?.delivery;
+  if (stream?.type === "stream") item.options.push(toAudioOption(stream));
+  return item;
 }
 
 function isNewer(url: string): boolean {

@@ -6,7 +6,7 @@ const manifest = `<MPD><Period><AdaptationSet>
   <Representation id="1" mimeType="video/mp4" FBContentLength="4000" width="1280" height="720"><BaseURL>https://cdn/hd.mp4?a=1&amp;b=2</BaseURL></Representation>
   <Representation id="2" mimeType="video/mp4" FBContentLength="1000" width="640" height="360"><BaseURL>https://cdn/sd.mp4?a=1&amp;b=2</BaseURL></Representation>
 </AdaptationSet><AdaptationSet>
-  <Representation id="3" mimeType="audio/mp4" FBContentLength="500"><BaseURL>https://cdn/audio.mp4</BaseURL></Representation>
+  <Representation id="3" mimeType="audio/mp4" bandwidth="75039" FBContentLength="500"><BaseURL>https://cdn/audio.mp4</BaseURL></Representation>
 </AdaptationSet></Period></MPD>`;
 
 const video = {
@@ -32,6 +32,13 @@ test("offers the ready-made file first, then smaller sizes that need merging", (
       ext: "mp4",
       size: 1500,
       delivery: { type: "merge", video: "https://cdn/sd.mp4?a=1&b=2", audio: "https://cdn/audio.mp4" },
+    },
+    {
+      label: "Audio",
+      ext: "m4a",
+      size: 500,
+      kbps: 75,
+      delivery: { type: "audio", source: { type: "direct", url: "https://cdn/audio.mp4" } },
     },
   ]);
 });

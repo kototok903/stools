@@ -1,8 +1,8 @@
 # STools
 
-Save images, videos, and GIFs from social media posts. You can pick download quality when available.
+Save images, videos, GIFs, and audio from social media posts. You can pick download quality when available.
 
-Built with Vite, Preact and Hono. For most platforms, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks or makes GIFs itself when needed. For platforms that don't allow this and as a fallback, the files pass through the server. YouTube videos are downloaded by the server first, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Built with Vite, Preact and Hono. For most platforms, the server only looks up a post's media links. The browser downloads the files straight from the source, and joins tracks, extracts audio or makes GIFs itself when needed. For platforms that don't allow this and as a fallback, the files pass through the server. YouTube videos can be downloaded only by the server, using [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Supported Social Media
 
@@ -13,9 +13,13 @@ Built with Vite, Preact and Hono. For most platforms, the server only looks up a
 - TikTok
 - Facebook (videos and reels only)
 - Pinterest (better with `ALLOW_PROXY`)
-- YouTube (needs `ALLOW_PROXY` and yt-dlp)
-- YouTube Comments GIFs (better with `ALLOW_PROXY`)
+- YouTube and YT Music (needs `ALLOW_PROXY` and yt-dlp)
+- YT Comments with GIFs (better with `ALLOW_PROXY`)
   - _Click a comment's date to get its link_
+
+### Audio
+
+Videos and posts with sound can be saved as audio. Files are M4A when available and MP3 otherwise, in the best quality the post comes with. Audio files include the title, artist and cover.
 
 ## Development
 
@@ -32,7 +36,7 @@ bun run typecheck
 ## Usage
 
 - **Vercel**: import the repo and set `ALLOW_PROXY=false` in the project's environment variables (see below). `vercel.json` has all other settings.
-- **Your own machine**: `bun run build && bun run start`.
+- **Your own machine**: Clone the repo, then `bun run build && bun run start`.
   - Uses port 3000, or whatever `PORT` is set to.
 
 ### Passing files through the server

@@ -1,12 +1,13 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { Delivery, MediaItem, Post } from "../../shared/types.js";
+import { withAudio } from "../audio.js";
 import { findObjects } from "../embedded-json.js";
 import { PostError } from "../errors.js";
 import { inspectMp4 } from "../mp4.js";
 import { tidyText } from "../text.js";
 import { BROWSER, SEARCH_ENGINE } from "../user-agent.js";
 import { isH264, pickVersions, readCodec, type Version, versionLabel } from "../versions.js";
-import { parseManifest } from "./meta.js";
+import { parseManifest, separateAudio } from "./meta.js";
 
 /** Facebook also checks that the page is being opened, not requested by another site. */
 const OPEN_PAGE = {
@@ -58,12 +59,15 @@ export async function facebook({ id, url }: PostUrl): Promise<Post> {
   }
   const files = await findFiles(video, embedded);
   if (files.length === 0) throw new PostError("Facebook won’t give out this video’s files.", 404);
+  const item = toItem(video, files);
+  const { audio } = parseManifest(video.videoDeliveryLegacyFields?.dash_manifest_xml_string ?? "");
+  if (audio) item.options.push(separateAudio({ ...audio, size: audio.size ?? (await fileSize(audio.url)) }));
   return {
     platform: "facebook",
     id: videoId,
     author: toAuthor(details),
     text: tidyText(details?.creation_story?.comet_sections?.message?.story?.message?.text ?? details?.title?.text ?? ""),
-    items: [toItem(video, files)],
+    items: [await withAudio(item)],
   };
 }
 

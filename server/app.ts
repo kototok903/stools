@@ -75,7 +75,7 @@ function addPrepareRoutes(app: Hono) {
     if (!file) throw new PostError("This file is no longer here. Save it again.", 404);
     return new Response(file.body, {
       headers: {
-        "Content-Type": "video/mp4",
+        "Content-Type": file.type,
         "Content-Length": String(file.size),
         "Content-Disposition": "attachment",
         "Cache-Control": "no-store",

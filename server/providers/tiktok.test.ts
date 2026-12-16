@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readPage, toFiles, toImages, toText, toVideo } from "./tiktok";
+import { readPage, toFiles, toImages, toSound, toText, toVideo } from "./tiktok";
 
 const file = (codec: string, width: number, height: number, bitrate: number) => ({
   CodecType: codec,
@@ -53,4 +53,20 @@ test("tells missing posts apart from pages it can't read", () => {
   expect(readPage(page({ statusCode: 0, itemInfo: { itemStruct: { desc: "Hi" } } }))).toEqual({ desc: "Hi" });
   expect(() => readPage(page({ statusCode: 10222 }))).toThrow("private");
   expect(() => readPage("<html>")).toThrow("without a post");
+});
+
+test("reads the sound of photo posts", () => {
+  const music = { title: "ROCKSTAR", authorName: "DaBaby, Roddy Ricch", playUrl: "https://cdn/sound", coverLarge: "https://cdn/cover" };
+  expect(toSound({ music })).toEqual({
+    kind: "audio",
+    width: 1,
+    height: 1,
+    poster: "https://cdn/cover",
+    preview: "https://cdn/sound",
+    tags: { title: "ROCKSTAR", artist: "DaBaby, Roddy Ricch" },
+    options: [],
+  });
+  // Sounds that were taken down are still listed, but empty.
+  expect(toSound({ music: { title: "", authorName: "", playUrl: "" } })).toBeNull();
+  expect(toSound({})).toBeNull();
 });

@@ -1,4 +1,5 @@
 import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
+import { toAudioOption, withAudio } from "../audio.js";
 import { findObjects } from "../embedded-json.js";
 import { PostError } from "../errors.js";
 import { SEARCH_ENGINE } from "../user-agent.js";
@@ -46,7 +47,7 @@ export async function fetchMetaPost(site: string, url: string, codePattern: RegE
   if (!post) {
     throw new PostError(`${site} won’t show this post. It may be deleted, private or only visible when signed in.`, 404);
   }
-  return post;
+  return { ...post, items: await Promise.all(post.items.map((item) => withAudio(item))) };
 }
 
 /** The page also holds replies and suggested posts, so match on the post's own code. */
@@ -101,8 +102,13 @@ function toVideo(post: MetaPost): MediaItem | null {
   }
   const position = options.findIndex((option) => parseInt(option.label) < mainSide);
   options.splice(position === -1 ? options.length : position, 0, main);
+  if (audio) options.push(separateAudio(audio));
 
   return { kind: "video", width, height, poster: post.image_versions2?.candidates?.[0]?.url, preview: url, options };
+}
+
+export function separateAudio({ url, size, bitrate }: Track): MediaOption {
+  return toAudioOption({ type: "direct", url }, { size, kbps: Math.round(bitrate / 1000) || undefined });
 }
 
 function shortSide({ width, height }: Track): number {

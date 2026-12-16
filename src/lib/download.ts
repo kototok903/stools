@@ -1,16 +1,28 @@
-import type { MediaOption, PrepareEvent } from "../../shared/types";
+import type { AudioSource, MediaOption, PrepareEvent } from "../../shared/types";
 import type { Status } from "../components/status-bar";
+import type { AudioDetails } from "./audio";
 import { fetchMedia } from "./fetch-media";
 import { formatSize } from "./format";
 
 type Report = (status: Status) => void;
+
+/** What to write in a sound file. The cover is a link, and can have more around it than the square that's wanted. */
+export interface AudioInfo extends Omit<AudioDetails, "cover"> {
+  cover?: string;
+  hasSquareCover?: boolean;
+}
 
 /**
  * Downloads an option and, if needed, converts it. The converters load only when used.
  * Returns a link instead when the server made the file, so the browser can download it without
  * holding it all in memory.
  */
-export async function createFile(option: MediaOption, signal: AbortSignal, report: Report): Promise<Blob | string> {
+export async function createFile(
+  option: MediaOption,
+  audioInfo: AudioInfo,
+  signal: AbortSignal,
+  report: Report,
+): Promise<Blob | string> {
   const { label, delivery } = option;
 
   if (delivery.type === "direct") {
@@ -29,11 +41,18 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
 
   if (delivery.type === "stream") {
     const converter = import("./merge");
-    const playlistUrl = new URL(delivery.url, location.href);
-    const playlist = await (await request(playlistUrl.href, signal)).text();
-    const parts = playlist.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
-    const files = await download(parts.map((part) => new URL(part, playlistUrl).href), label, signal, report);
-    return (await converter).mergeTracks(new Blob(files));
+    const video = await downloadStream(delivery.url, label, signal, report);
+    return (await converter).mergeTracks(video);
+  }
+
+  if (delivery.type === "audio") {
+    const converter = import("./audio");
+    const { cover: coverUrl, hasSquareCover = false, ...details } = audioInfo;
+    const [file, cover] = await Promise.all([
+      downloadSource(delivery.source, label, signal, report),
+      coverUrl ? converter.then(({ loadCover }) => loadCover(coverUrl, hasSquareCover, signal)) : undefined,
+    ]);
+    return (await converter).extractAudio(file, { ...details, cover });
   }
 
   const converter = import("./gif");
@@ -41,6 +60,21 @@ export async function createFile(option: MediaOption, signal: AbortSignal, repor
   return (await converter).makeGif(video!, signal, (progress) =>
     report({ text: `Making the GIF: ${Math.round(progress * 100)}%`, progress }),
   );
+}
+
+async function downloadSource(source: AudioSource, label: string, signal: AbortSignal, report: Report): Promise<Blob> {
+  if (source.type === "stream") return downloadStream(source.url, label, signal, report);
+  const url = source.type === "server" ? await prepare(source.url, label, signal, report) : source.url;
+  const [file] = await download([url], label, signal, report);
+  return file!;
+}
+
+/** Downloads all parts of a video that's split into many files. */
+async function downloadStream(url: string, label: string, signal: AbortSignal, report: Report): Promise<Blob> {
+  const playlistUrl = new URL(url, location.href);
+  const playlist = await (await request(playlistUrl.href, signal)).text();
+  const parts = playlist.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
+  return new Blob(await download(parts.map((part) => new URL(part, playlistUrl).href), label, signal, report));
 }
 
 async function download(urls: string[], label: string, signal: AbortSignal, report: Report): Promise<Blob[]> {

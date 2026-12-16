@@ -13,7 +13,7 @@ import { runYtDlp } from "./yt-dlp.js";
 const FOLDER = join(tmpdir(), "stools");
 const KEEP_TIME = 60 * 60 * 1000;
 
-/** Downloads a YouTube video to this server, reporting progress as one JSON object per line. */
+/** Downloads a YouTube video, or only its sound, to this server, reporting progress as one JSON object per line. */
 export function prepareVideo(id: string, format: string): ReadableStream<Uint8Array> {
   const abort = new AbortController();
   const encoder = new TextEncoder();
@@ -75,7 +75,7 @@ async function download(
         signal,
         onLine(line) {
           const [type, part, bytes] = line.trim().split(" ");
-          if (type === "join") return send({ type: "joining" });
+          if (type === "join") return parts.length > 1 ? send({ type: "joining" }) : undefined;
           if (type !== "part" || !part || !Number(bytes)) return;
           loaded.set(part, Number(bytes));
           send({ type: "progress", loaded: [...loaded.values()].reduce((sum, value) => sum + value, 0), total });
@@ -83,9 +83,7 @@ async function download(
       },
     );
 
-    await stat(join(folder, "video.mp4")).catch(() => {
-      throw new PostError("The server needs ffmpeg to put video and sound together.");
-    });
+    if (!(await findFile(folder))) throw new PostError("The server needs ffmpeg to put video and sound together.");
     await rm(infoFile);
     return job;
   } catch (error) {
@@ -94,15 +92,21 @@ async function download(
   }
 }
 
-/** Opens a finished video, or returns null if it's gone. */
-export async function openFile(job: string): Promise<{ body: BodyInit; size: number } | null> {
+/** Separate parts that weren't joined have longer names. */
+async function findFile(folder: string): Promise<string | undefined> {
+  return (await readdir(folder).catch(() => [])).find((name) => name === "video.mp4" || name === "video.m4a");
+}
+
+/** Opens a finished file, or returns null if it's gone. */
+export async function openFile(job: string): Promise<{ body: BodyInit; size: number; type: string } | null> {
   if (!/^[\da-f-]{36}$/.test(job)) return null;
-  const path = join(FOLDER, job, "video.mp4");
-  const info = await stat(path).catch(() => null);
+  const name = await findFile(join(FOLDER, job));
+  const path = name && join(FOLDER, job, name);
+  const info = path && (await stat(path).catch(() => null));
   if (!info) return null;
   // Bun only sends the file size, which browsers need to show progress, when it's handed the file itself.
   const body = "Bun" in globalThis ? Bun.file(path) : (Readable.toWeb(createReadStream(path)) as unknown as BodyInit);
-  return { body, size: info.size };
+  return { body, size: info.size, type: name.endsWith(".m4a") ? "audio/mp4" : "video/mp4" };
 }
 
 async function removeOldFiles() {

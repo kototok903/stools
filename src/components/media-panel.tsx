@@ -67,6 +67,7 @@ function About({ platform, author, text, position }: AboutProps) {
 function Preview({ item }: { item: MediaItem }) {
   if (item.kind === "image") return <ImagePreview item={item} />;
   if (item.isEmbed) return <EmbedPreview item={item} />;
+  if (item.kind === "audio") return <AudioPreview item={item} />;
   return <VideoPreview item={item} />;
 }
 
@@ -80,6 +81,17 @@ function ImagePreview({ item }: { item: MediaItem }) {
   const { url, retry } = useRetry(item.preview);
   const style = { "--ratio": item.width / item.height };
   return <img class="preview" style={style} src={url} alt="Image from the post" onError={retry} />;
+}
+
+function AudioPreview({ item }: { item: MediaItem }) {
+  const sound = useRetry(item.preview);
+  const cover = useRetry(item.poster);
+  return (
+    <div class="preview sound" style={{ "--ratio": 1 }}>
+      {cover.url && <img src={cover.url} alt="" onError={cover.retry} />}
+      <audio controls preload="none" src={sound.url} onError={sound.retry} />
+    </div>
+  );
 }
 
 function VideoPreview({ item }: { item: MediaItem }) {
@@ -131,7 +143,7 @@ function EmbedPreview({ item }: { item: MediaItem }) {
         class="preview"
         style={style}
         src={`${item.preview}?autoplay=1`}
-        title="Video preview"
+        title="Preview"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         // YouTube's player refuses to run without knowing which site it's on.
         referrerpolicy="strict-origin-when-cross-origin"
@@ -166,7 +178,7 @@ function OptionButton({ option, disabled, onSave }: OptionButtonProps) {
   return (
     <button type="button" class="button option" disabled={disabled} onClick={() => onSave(option)}>
       <b>{option.label}</b>
-      <span>{size && formatSize(size)}</span>
+      <span>{[option.kbps && `${option.kbps} kbps`, size && formatSize(size)].filter(Boolean).join(" · ")}</span>
     </button>
   );
 }

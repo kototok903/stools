@@ -1,5 +1,6 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaItem, Post } from "../../shared/types.js";
+import { withAudio } from "../audio.js";
 import { PostError } from "../errors.js";
 import { tidyText } from "../text.js";
 import { BROWSER } from "../user-agent.js";
@@ -12,6 +13,7 @@ export interface TikTokPost {
   contents?: { desc?: string }[] | null;
   author?: { uniqueId?: string } | null;
   video?: { cover?: string; bitrateInfo?: VideoFile[] | null } | null;
+  music?: { title?: string; authorName?: string; playUrl?: string; coverLarge?: string } | null;
   /** Photo posts have this, and a `video` without files. */
   imagePost?: {
     title?: string;
@@ -39,7 +41,7 @@ export async function tiktok({ id, url }: PostUrl): Promise<Post> {
   const postId = id ?? (await followShortLink(url));
   const post = await fetchPost(postId);
   const files = await Promise.all(toFiles(post.video?.bitrateInfo ?? []).map(withFileLink));
-  const items = files.length > 0 ? [toVideo(files, post.video?.cover)] : toImages(post);
+  const items = files.length > 0 ? [await toVideoWithAudio(files, post)] : await toImagesWithSound(post);
   // Every post has media, so TikTok must be holding it back.
   if (items.length === 0) throw new PostError("TikTok won’t give out this post’s files. It may only be visible when signed in.", 404);
   return { platform: "tiktok", id: postId, author: post.author?.uniqueId || "tiktok", text: toText(post), items };
@@ -93,6 +95,36 @@ async function withFileLink(file: File): Promise<File> {
   const response = await fetch(file.url, { redirect: "manual", signal: AbortSignal.timeout(5000) }).catch(() => null);
   await response?.body?.cancel();
   return { ...file, url: response?.headers.get("location") ?? file.url };
+}
+
+/** The largest version doesn't always have the best sound. */
+function toVideoWithAudio(files: File[], post: TikTokPost): Promise<MediaItem> {
+  return withAudio(toVideo(files, post.video?.cover), { urls: files.map(({ url }) => url) });
+}
+
+async function toImagesWithSound(post: TikTokPost): Promise<MediaItem[]> {
+  const images = toImages(post);
+  const sound = images.length > 0 && toSound(post);
+  if (!sound) return images;
+  const item = await withAudio(sound, { urls: [sound.preview] });
+  return item.options.length > 0 ? [...images, item] : images;
+}
+
+/**
+ * The sound that plays with photos. Videos have one too, but it isn't the same as what's heard in them:
+ * it can be a longer part of the song, without the person talking over it.
+ */
+export function toSound({ music }: TikTokPost): MediaItem | null {
+  if (!music?.playUrl) return null;
+  return {
+    kind: "audio",
+    width: 1,
+    height: 1,
+    poster: music.coverLarge || undefined,
+    preview: music.playUrl,
+    tags: { title: music.title || undefined, artist: music.authorName || undefined },
+    options: [],
+  };
 }
 
 export function toVideo(files: File[], poster?: string): MediaItem {

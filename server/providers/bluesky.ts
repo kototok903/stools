@@ -1,5 +1,6 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaItem, MediaOption, Post } from "../../shared/types.js";
+import { withAudio } from "../audio.js";
 import { PostError } from "../errors.js";
 import { findStreams, type Stream } from "../hls.js";
 import { tidyText } from "../text.js";
@@ -81,7 +82,8 @@ export async function bluesky({ url }: PostUrl): Promise<Post> {
     embed?.images || embed?.items || embed?.video ? findHost(post.author.did) : "",
     view?.playlist && embed?.presentation !== "gif" ? findStreams(view.playlist) : [],
   ]);
-  return toPost(id!, post, host, streams);
+  const result = toPost(id!, post, host, streams);
+  return { ...result, items: await Promise.all(result.items.map((item) => withAudio(item))) };
 }
 
 /** A post that only quotes someone's media is usually shared for that media. */

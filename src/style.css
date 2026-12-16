@@ -293,6 +293,17 @@ form {
   cursor: pointer;
 }
 
+.sound {
+  position: relative;
+}
+
+.sound audio {
+  position: absolute;
+  inset: auto 10px 10px;
+  width: calc(100% - 20px);
+}
+
+.sound img,
 .cover img {
   display: block;
   width: 100%;

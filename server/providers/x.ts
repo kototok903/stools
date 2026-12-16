@@ -1,5 +1,6 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
+import { withAudio } from "../audio.js";
 import { PostError } from "../errors.js";
 import { tidyText } from "../text.js";
 
@@ -47,15 +48,20 @@ interface FxMedia {
 }
 
 export async function x({ id }: PostUrl): Promise<Post> {
-  const tweet = await fetchTweet(id!);
+  const post = await fetchPost(id!);
+  return { ...post, items: await Promise.all(post.items.map((item) => withAudio(item))) };
+}
+
+async function fetchPost(id: string): Promise<Post> {
+  const tweet = await fetchTweet(id);
   if (tweet?.__typename === "Tweet") {
-    const post = toPost(id!, tweet);
+    const post = toPost(id, tweet);
     if (post.items.length > 0 || !needsFallback(tweet)) return post;
   }
 
-  const fallback = await fetchFxTweet(id!);
-  if (fallback) return toPost(id!, fromFx(fallback));
-  if (tweet?.__typename === "Tweet") return toPost(id!, tweet);
+  const fallback = await fetchFxTweet(id);
+  if (fallback) return toPost(id, fromFx(fallback));
+  if (tweet?.__typename === "Tweet") return toPost(id, tweet);
   throw new PostError("X won’t show this post. It may be deleted, private or age-restricted.", 404);
 }
 

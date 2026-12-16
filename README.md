@@ -10,8 +10,8 @@ Built with Vite, Preact and Hono. For most sites, the server only looks up a pos
 - Bluesky
 - Threads
 - Instagram
-- Pinterest
-- YouTube (only when self-hosted)
+- Pinterest (needs `ALLOW_PROXY`)
+- YouTube (needs `ALLOW_PROXY` and yt-dlp)
 
 ## Development
 
@@ -27,9 +27,15 @@ bun run typecheck
 
 ## Usage
 
-- **Vercel**: just import the repo (`vercel.json` has all settings).
+- **Vercel**: import the repo and set `ALLOW_PROXY=false` in the project's environment variables (see below). `vercel.json` has all other settings.
 - **Your own machine**: `bun run build && bun run start`.
   - Uses port 3000, or whatever `PORT` is set to.
+
+### Passing files through the server
+
+Pinterest and YouTube files have to pass through the server. This is on by default. Set the `ALLOW_PROXY=false` environment variable to turn it off, along with those two platforms.
+
+Turn it off if hosting on services that don't allow using themselves as proxies (e.g., Vercel).
 
 ### YouTube
 
@@ -52,7 +58,7 @@ Finished videos stay in the system's temporary folder for at least an hour, and 
 
 - `src/`: the frontend
 - `server/app.ts`: the API, shared by both setups. `api/index.ts` runs it on Vercel and `server/serve.ts` runs it elsewhere.
-- `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts` and list its provider in `server/providers/index.ts`.
+- `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts`, name it in `shared/platforms.ts`, and list its provider in `server/providers/index.ts`. If it needs more from the server than looking up posts, list that under `needs` in `shared/platforms.ts`, and it's turned off on servers that don't offer it.
 
 Apart from Bluesky, none of these sites have an official way to do this, so a provider can break when a site changes.
 

@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { serveStatic } from "@hono/bun";
-import { app } from "./app.js";
+import { createApp } from "./app.js";
 
-/** Self-hosted entry: the API plus the built frontend. Run `bun run build` first. */
+/** Entry for your own machine: the API plus the built frontend. Run `bun run build` first. */
 const server = new Hono();
 
-server.route("/", app);
+server.route("/", createApp({ ytDlp: true }));
 server.use("/assets/*", async (c, next) => {
   await next();
   if (c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");

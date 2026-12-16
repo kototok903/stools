@@ -8,8 +8,8 @@ function api(): Plugin {
     name: "stools-api",
     configureServer(server) {
       const listener = getRequestListener(async (request) => {
-        const { app } = await server.ssrLoadModule("/server/app.ts");
-        return app.fetch(request);
+        const { createApp } = await server.ssrLoadModule("/server/app.ts");
+        return createApp({ ytDlp: true }).fetch(request);
       });
       server.middlewares.use((req, res, next) => {
         if (req.url?.startsWith("/api/")) void listener(req, res);

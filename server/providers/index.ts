@@ -9,5 +9,4 @@ import { youtube } from "./youtube.js";
 
 export type Provider = (post: PostUrl) => Promise<Post>;
 
-/** YouTube needs yt-dlp on the server. Without it, as on Vercel, it answers with an explanation. */
 export const providers: Record<Platform, Provider> = { x, threads, instagram, bluesky, pinterest, youtube };

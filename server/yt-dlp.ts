@@ -40,7 +40,7 @@ export function runYtDlp(args: string[], { signal, onLine }: RunOptions): Promis
 
     child.on("error", (error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") return reject(signal.aborted ? signal.reason : error);
-      reject(new PostError("YouTube only works on a self-hosted STools with yt-dlp installed."));
+      reject(new PostError("YouTube needs yt-dlp installed on the server (see the README)."));
     });
     child.on("close", (code) => {
       if (code === 0) return resolve(output);

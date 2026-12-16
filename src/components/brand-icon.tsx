@@ -1,16 +1,7 @@
+import { PLATFORMS } from "../../shared/platforms";
 import type { Platform } from "../../shared/types";
 
 type Brand = Platform | "github";
-
-const NAMES: Record<Brand, string> = {
-  x: "X",
-  threads: "Threads",
-  instagram: "Instagram",
-  bluesky: "Bluesky",
-  pinterest: "Pinterest",
-  youtube: "YouTube",
-  github: "GitHub",
-};
 
 /** Logo shapes from Simple Icons (CC0). Material Symbols has no brand logos. */
 const PATHS: Record<Brand, string> = {
@@ -25,7 +16,7 @@ const PATHS: Record<Brand, string> = {
 
 export function BrandIcon({ brand }: { brand: Brand }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" role="img" aria-label={NAMES[brand]}>
+    <svg class="icon" viewBox="0 0 24 24" role="img" aria-label={brand === "github" ? "GitHub" : PLATFORMS[brand].name}>
       <path d={PATHS[brand]} />
     </svg>
   );

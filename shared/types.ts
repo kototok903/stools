@@ -72,6 +72,14 @@ export type PrepareEvent =
   | { type: "file"; url: string }
   | { type: "error"; error: string };
 
+/** What this server can do besides looking up posts. Providers return the best result these allow. */
+export interface Capabilities {
+  /** Files may pass through the server, for sites that don't let the browser read them. */
+  proxy: boolean;
+  /** The server can run yt-dlp and keep files between requests. */
+  ytDlp: boolean;
+}
+
 export interface ApiError {
   error: string;
 }

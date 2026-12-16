@@ -129,7 +129,8 @@ h2 {
     0 1px 3px #4a2b1455;
 }
 
-.header h1 {
+.header h1,
+.header h2 {
   margin-right: auto;
   color: #fff;
   font:
@@ -151,6 +152,91 @@ h2 {
 .square .icon {
   width: 17px;
   height: 17px;
+}
+
+/* Info dialog */
+
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  padding: 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow:
+    inset 1px 1px var(--light),
+    0 12px 32px #0006;
+}
+
+.dialog::backdrop {
+  background: #1a0f0899;
+}
+
+.dialog .header {
+  height: 40px;
+  padding: 0 6px 0 14px;
+}
+
+.dialog .header h2 {
+  font-size: 17px;
+}
+
+.dialog-body {
+  padding: 16px;
+}
+
+.dialog-body p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.platforms {
+  margin: 0;
+  padding: 4px 9px;
+  list-style: none;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  box-shadow: inset 1px 1px var(--shade);
+}
+
+.platforms li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.platforms li + li {
+  border-top: 1px solid color-mix(in srgb, var(--shade) 35%, transparent);
+}
+
+.platforms .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.platforms .name {
+  flex: none;
+}
+
+.platforms .note {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.platforms .off {
+  color: var(--soft);
+}
+
+.platforms .off .icon {
+  opacity: 0.4;
 }
 
 /* Link form */

@@ -50,6 +50,26 @@ export function runYtDlp(args: string[], { signal, onLine }: RunOptions): Promis
   });
 }
 
+let found: Promise<boolean> | undefined;
+
+/** Whether yt-dlp is installed and runs. Only a yes is remembered, so installing it doesn't need a restart. */
+export async function hasYtDlp(command?: string): Promise<boolean> {
+  if (command) return canRun(command);
+  found ??= canRun(COMMAND);
+  const result = await found;
+  if (!result) found = undefined;
+  return result;
+}
+
+function canRun(command: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    // The first run after an update can take several seconds.
+    const child = spawn(command, ["--version"], { stdio: "ignore", timeout: 20_000 });
+    child.on("error", () => resolve(false));
+    child.on("close", (code) => resolve(code === 0));
+  });
+}
+
 /** Turns yt-dlp's error output into something useful to the person pasting the link. */
 export function explain(errors: string): string {
   if (/not a bot/i.test(errors)) {

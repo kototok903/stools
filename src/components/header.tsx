@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import themeSystem from "../assets/theme-system.svg?raw";
 import { BrandIcon } from "./brand-icon";
 import { Icon } from "./icon";
+import { InfoDialog } from "./info-dialog";
 
 type Theme = "system" | "light" | "dark";
 
@@ -32,6 +33,7 @@ export function Header() {
   return (
     <header class="header">
       <h1>STools</h1>
+      <InfoDialog />
       <button type="button" class="button square" aria-label={label} title={label} onClick={toggleTheme}>
         <Icon svg={theme === "system" ? themeSystem : contrast} />
       </button>

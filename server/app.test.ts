@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { allowsProxy, createApp } from "./app";
+import { hasYtDlp } from "./yt-dlp";
 
 test.each([
   [{ proxy: false, ytDlp: true }, "YouTube videos don’t work here: they’d have to pass through the server, which is turned off."],
@@ -20,6 +21,17 @@ test.each([
     ((await (await app.request(path, { method })).json()) as { error: string }).error !== "Not found.";
   expect(await exists("/api/media/example.com/a", "GET")).toBe(media);
   expect(await exists("/api/prepare", "POST")).toBe(prepare);
+});
+
+test.each([
+  [{ proxy: false, ytDlp: false }],
+  [{ proxy: true, ytDlp: false }],
+  [{ proxy: true, ytDlp: true }],
+])("with %j, tells what the server can do", async (options) => {
+  const response = await createApp(options).request("/api/capabilities");
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  // Where yt-dlp may run, it still has to be installed.
+  expect(await response.json()).toEqual({ ...options, ytDlp: options.ytDlp && (await hasYtDlp()) });
 });
 
 test("allows the proxy unless it's turned off", () => {

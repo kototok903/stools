@@ -43,7 +43,7 @@ bun run typecheck
 
 Pinterest and YouTube files have to pass through the server. This is on by default. Set the `ALLOW_PROXY=false` environment variable to turn it off. Then:
 
-- **Pinterest images and GIFs, and YouTube comments GIFs** are shown at full quality without save buttons. Save them manually.
+- **Pinterest images and GIFs, and YT comments GIFs** are shown at full quality without save buttons. Save them manually.
 - **Pinterest videos** open in a new tab, to save from there.
 - **YouTube videos** don't work.
 - **Files the browser blocks** have no preview. Videos and images can be opened in a new tab, to save from there, but GIFs don't work.

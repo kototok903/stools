@@ -6,6 +6,7 @@ import { openFile, prepareVideo } from "./prepare.js";
 import type { Capabilities } from "./provider.js";
 import { providers } from "./providers/index.js";
 import { openMedia } from "./proxy.js";
+import { hasYtDlp } from "./yt-dlp.js";
 
 /** Where the app runs decides `ytDlp`, and whoever runs it decides `proxy`, with `ALLOW_PROXY`. */
 type Options = Pick<Capabilities, "ytDlp"> & Partial<Capabilities>;
@@ -23,6 +24,11 @@ export function createApp({ ytDlp, proxy = allowsProxy(process.env.ALLOW_PROXY) 
     // Media links stay valid for hours, so a short shared cache is safe.
     c.header("Cache-Control", "public, max-age=60, s-maxage=300");
     return c.json<Post>(result);
+  });
+
+  app.get("/capabilities", async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json<Capabilities>({ proxy, ytDlp: ytDlp && (await hasYtDlp()) });
   });
 
   if (proxy) addProxyRoute(app);

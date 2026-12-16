@@ -15,7 +15,7 @@ interface Options {
 }
 
 const MISSING: Record<Need, string> = {
-  proxy: "its files would have to pass through the server, which is turned off.",
+  proxy: "the files would have to pass through the server, which is turned off.",
   "yt-dlp": "this server can’t run yt-dlp.",
 };
 
@@ -30,7 +30,7 @@ export function createApp({ ytDlp, proxy = allowsProxy(process.env.ALLOW_PROXY) 
 
     const { name, needs = [] } = PLATFORMS[post.platform];
     const missing = needs.find((need) => !offers[need]);
-    if (missing) throw new PostError(`${name} is off here: ${MISSING[missing]}`);
+    if (missing) throw new PostError(`${name} links don’t work here: ${MISSING[missing]}`);
 
     const result = await providers[post.platform](post);
 
@@ -66,7 +66,8 @@ export function allowsProxy(setting = ""): boolean {
 /** Passes along files from sites that don't let the browser save them itself. */
 function addProxyRoute(app: Hono) {
   app.get("/media/*", async (c) => {
-    const media = await openMedia(c.req.path.replace("/api/media/", ""), c.req.raw.signal);
+    const { pathname, search } = new URL(c.req.url);
+    const media = await openMedia(pathname.replace("/api/media/", "") + search, c.req.raw.signal);
     if (!media) throw new PostError("This file isn’t available.", 404);
     return media;
   });

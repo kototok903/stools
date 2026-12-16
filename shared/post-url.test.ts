@@ -19,6 +19,11 @@ test.each([
   ["https://pin.it/2kZ0vQx", "pinterest", "https://pin.it/2kZ0vQx"],
   ["https://youtu.be/dQw4w9WgXcQ?t=3", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
   ["https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+  [
+    "https://youtube.com/shorts/Gb0QHuklouA?lc=UgwpinEvAjA6pHH02ON4AaABAg",
+    "youtube-comment",
+    "https://www.youtube.com/watch?v=Gb0QHuklouA&lc=UgwpinEvAjA6pHH02ON4AaABAg",
+  ],
 ])("recognizes %s", (input, platform, url) => {
   expect(parsePostUrl(input)).toMatchObject({ platform, url });
 });
@@ -42,4 +47,12 @@ test.each([
   "https://www.youtube.com/watch?v=--exec",
 ])("rejects %p", (input) => {
   expect(parsePostUrl(input)).toBeNull();
+});
+
+test("recognizes links to YouTube comments and replies", () => {
+  const parse = (lc: string) => parsePostUrl(`https://www.youtube.com/watch?v=Gb0QHuklouA&lc=${lc}`);
+  for (const id of ["UgwpinEvAjA6pHH02ON4AaABAg", "UgwpinEvAjA6pHH02ON4AaABAg.AdU-eah953RAdVC-PdBQAr"]) {
+    expect(parse(id)).toMatchObject({ platform: "youtube-comment", id });
+  }
+  expect(parse("")).toMatchObject({ platform: "youtube", id: "Gb0QHuklouA" });
 });

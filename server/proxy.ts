@@ -1,10 +1,10 @@
 /** Media servers that don't let other sites read their files, so the browser has to get them through us. */
-const HOSTS = ["i.pinimg.com", "v1.pinimg.com"];
+const HOSTS = ["i.pinimg.com", "v1.pinimg.com", "i.ytimg.com"];
 
 /** Turns a media link into one that goes through our server. The path stays the same, so playlists keep working. */
 export function viaProxy(url: string): string {
-  const { host, pathname } = new URL(url);
-  return `/api/media/${host}${pathname}`;
+  const { host, pathname, search } = new URL(url);
+  return `/api/media/${host}${pathname}${search}`;
 }
 
 /** Passes a file along as it arrives. Returns null for anything that isn't one of those servers' files. */

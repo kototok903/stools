@@ -19,4 +19,8 @@ function api(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [preact(), api()] });
+export default defineConfig({
+  plugins: [preact(), api()],
+  // Safari can't run `using` yet. Builds already account for that, but the dev server doesn't by default.
+  oxc: { target: "es2022" },
+});

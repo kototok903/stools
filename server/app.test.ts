@@ -3,12 +3,14 @@ import { allowsProxy, createApp } from "./app";
 
 const PINTEREST = "https://www.pinterest.com/pin/123/";
 const YOUTUBE = "https://youtu.be/dQw4w9WgXcQ";
-const NO_PROXY = "its files would have to pass through the server, which is turned off.";
+const COMMENT = `${YOUTUBE}?lc=UgwpinEvAjA6pHH02ON4AaABAg`;
+const NO_PROXY = "the files would have to pass through the server, which is turned off.";
 
 test.each([
-  [{ proxy: false, ytDlp: false }, PINTEREST, `Pinterest is off here: ${NO_PROXY}`],
-  [{ proxy: false, ytDlp: true }, YOUTUBE, `YouTube is off here: ${NO_PROXY}`],
-  [{ proxy: true, ytDlp: false }, YOUTUBE, "YouTube is off here: this server can’t run yt-dlp."],
+  [{ proxy: false, ytDlp: false }, PINTEREST, `Pinterest links don’t work here: ${NO_PROXY}`],
+  [{ proxy: false, ytDlp: true }, YOUTUBE, `YouTube links don’t work here: ${NO_PROXY}`],
+  [{ proxy: false, ytDlp: true }, COMMENT, `YouTube comment links don’t work here: ${NO_PROXY}`],
+  [{ proxy: true, ytDlp: false }, YOUTUBE, "YouTube links don’t work here: this server can’t run yt-dlp."],
 ])("with %j, turns down %s", async (options, url, error) => {
   const response = await createApp(options).request(`/api/resolve?url=${encodeURIComponent(url)}`);
   expect(response.status).toBe(422);

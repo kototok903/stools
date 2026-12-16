@@ -63,7 +63,13 @@ export function parsePostUrl(input: string): PostUrl | null {
       host === "youtu.be"
         ? path.slice(1)
         : (path.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? url.searchParams.get("v") ?? "");
-    return /^[\w-]{11}$/.test(id) ? { platform: "youtube", id, url: `https://www.youtube.com/watch?v=${id}` } : null;
+    if (!/^[\w-]{11}$/.test(id)) return null;
+    const video = `https://www.youtube.com/watch?v=${id}`;
+    // Replies have the comment's id and their own, with a dot in between.
+    const comment = url.searchParams.get("lc")?.match(/^[\w-]{10,}(?:\.[\w-]+)?$/)?.[0];
+    return comment
+      ? { platform: "youtube-comment", id: comment, url: `${video}&lc=${comment}` }
+      : { platform: "youtube", id, url: video };
   }
 
   return null;

@@ -12,6 +12,7 @@ Built with Vite, Preact and Hono. For most sites, the server only looks up a pos
 - Instagram
 - Pinterest (needs `ALLOW_PROXY`)
 - YouTube (needs `ALLOW_PROXY` and yt-dlp)
+  - GIFs in comments (need only `ALLOW_PROXY`). Click a comment's date to get its link.
 
 ## Development
 
@@ -39,7 +40,7 @@ Turn it off if hosting on services that don't allow using themselves as proxies 
 
 ### YouTube
 
-YouTube needs yt-dlp and ffmpeg on the computer running the server. On a Mac:
+YouTube videos need yt-dlp and ffmpeg on the computer running the server. On a Mac:
 
 ```sh
 brew install yt-dlp ffmpeg

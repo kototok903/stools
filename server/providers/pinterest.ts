@@ -10,8 +10,8 @@ import { tidyText } from "../text.js";
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
-/** Pinterest refuses about one in five requests for no reason, and answers when asked again. */
-const ATTEMPTS = 5;
+/** Pinterest sometimes asks a visitor to log in, then answers when asked again. More tries could prolong a block. */
+const ATTEMPTS = 3;
 
 interface ImageFile {
   url: string;
@@ -85,6 +85,7 @@ async function fetchPin(id: string): Promise<Pin> {
     if (status !== 403 && status < 500) break;
   }
   if (status === 404) throw new PostError("This pin doesn’t exist. It may be deleted or private.", 404);
+  if (status === 403) throw new PostError("Pinterest is asking this server to log in. Try again later.", 502);
   throw new Error(`Pinterest returned ${status}`);
 }
 

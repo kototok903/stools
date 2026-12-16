@@ -1,4 +1,4 @@
-export type Platform = "x" | "threads" | "instagram" | "bluesky" | "pinterest" | "youtube";
+export type Platform = "x" | "threads" | "instagram" | "bluesky" | "pinterest" | "youtube" | "youtube-comment";
 
 /** How the browser turns an option into a file. */
 export type Delivery =
@@ -8,7 +8,7 @@ export type Delivery =
   | { type: "merge"; video: string; audio?: string }
   /** Download a video that's split into many short files, then join them into one MP4. */
   | { type: "stream"; url: string }
-  /** Download an MP4, then convert it to a GIF. */
+  /** Download an MP4 or animated WebP, then convert it to a GIF. */
   | { type: "gif"; url: string }
   /** Ask the server to make the file, then download it from there. The answer is a list of `PrepareEvent`s. */
   | { type: "server"; url: string };

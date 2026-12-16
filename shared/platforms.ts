@@ -20,4 +20,5 @@ export const PLATFORMS: Record<Platform, PlatformInfo> = {
   instagram: { name: "Instagram" },
   pinterest: { name: "Pinterest", needs: ["proxy"] },
   youtube: { name: "YouTube", needs: ["proxy", "yt-dlp"] },
+  "youtube-comment": { name: "YouTube comment", needs: ["proxy"] },
 };

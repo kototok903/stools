@@ -8,7 +8,14 @@ declare module "gifenc" {
       indexes: Uint8Array,
       width: number,
       height: number,
-      options: { palette: Palette; /** Milliseconds. */ delay: number },
+      options: {
+        palette: Palette;
+        /** Milliseconds. */
+        delay: number;
+        transparent?: boolean;
+        /** Which color of the palette is see-through. */
+        transparentIndex?: number;
+      },
     ): void;
     finish(): void;
     bytes(): Uint8Array<ArrayBuffer>;

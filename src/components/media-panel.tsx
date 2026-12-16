@@ -1,4 +1,5 @@
 import hideImage from "@material-symbols/svg-400/sharp/hide_image.svg?raw";
+import openInNew from "@material-symbols/svg-400/sharp/open_in_new.svg?raw";
 import playArrow from "@material-symbols/svg-400/sharp/play_arrow-fill.svg?raw";
 import { useState } from "preact/hooks";
 import type { MediaItem, MediaOption, Platform } from "../../shared/types";
@@ -117,6 +118,17 @@ interface OptionButtonProps extends Pick<MediaPanelProps, "disabled" | "onSave">
 
 function OptionButton({ option, disabled, onSave }: OptionButtonProps) {
   const size = useFileSize(option);
+  if (option.delivery.type === "open") {
+    return (
+      <a class="button option" href={option.delivery.url} target="_blank" rel="noreferrer" title="Open in a new tab">
+        <b>{option.label}</b>
+        <span>
+          {size && formatSize(size)}
+          <Icon svg={openInNew} />
+        </span>
+      </a>
+    );
+  }
   return (
     <button type="button" class="button option" disabled={disabled} onClick={() => onSave(option)}>
       <b>{option.label}</b>

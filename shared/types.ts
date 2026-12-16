@@ -10,6 +10,8 @@ export type Delivery =
   | { type: "stream"; url: string }
   /** Download an MP4 or animated WebP, then convert it to a GIF. */
   | { type: "gif"; url: string }
+  /** Open the file in a new tab, to save it from there. For sites that don't let us download it. */
+  | { type: "open"; url: string }
   /** Ask the server to make the file, then download it from there. The answer is a list of `PrepareEvent`s. */
   | { type: "server"; url: string };
 
@@ -32,7 +34,7 @@ export interface MediaItem {
   preview: string;
   /** The preview is a web page with a player, not a file. */
   isEmbed?: boolean;
-  /** Best quality first. */
+  /** Best quality first. Empty when the preview is all we can offer. */
   options: MediaOption[];
 }
 

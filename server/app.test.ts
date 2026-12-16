@@ -1,18 +1,11 @@
 import { expect, test } from "bun:test";
 import { allowsProxy, createApp } from "./app";
 
-const PINTEREST = "https://www.pinterest.com/pin/123/";
-const YOUTUBE = "https://youtu.be/dQw4w9WgXcQ";
-const COMMENT = `${YOUTUBE}?lc=UgwpinEvAjA6pHH02ON4AaABAg`;
-const NO_PROXY = "the files would have to pass through the server, which is turned off.";
-
 test.each([
-  [{ proxy: false, ytDlp: false }, PINTEREST, `Pinterest links don’t work here: ${NO_PROXY}`],
-  [{ proxy: false, ytDlp: true }, YOUTUBE, `YouTube links don’t work here: ${NO_PROXY}`],
-  [{ proxy: false, ytDlp: true }, COMMENT, `YouTube comment links don’t work here: ${NO_PROXY}`],
-  [{ proxy: true, ytDlp: false }, YOUTUBE, "YouTube links don’t work here: this server can’t run yt-dlp."],
-])("with %j, turns down %s", async (options, url, error) => {
-  const response = await createApp(options).request(`/api/resolve?url=${encodeURIComponent(url)}`);
+  [{ proxy: false, ytDlp: true }, "YouTube videos don’t work here: they’d have to pass through the server, which is turned off."],
+  [{ proxy: true, ytDlp: false }, "YouTube videos don’t work here: this server can’t run yt-dlp."],
+])("with %j, turns down YouTube videos", async (options, error) => {
+  const response = await createApp(options).request("/api/resolve?url=https://youtu.be/dQw4w9WgXcQ");
   expect(response.status).toBe(422);
   expect(await response.json()).toEqual({ error });
 });

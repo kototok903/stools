@@ -1,8 +1,9 @@
 import type { PostUrl } from "../../shared/post-url.js";
-import type { ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
+import type { Delivery, ImageExt, MediaItem, MediaOption, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
 import { findStreams } from "../hls.js";
 import { inspectMp4, type Mp4Info } from "../mp4.js";
+import type { Capabilities } from "../provider.js";
 import { viaProxy } from "../proxy.js";
 import { tidyText } from "../text.js";
 
@@ -43,10 +44,12 @@ export interface Pin {
 /** A picture or video in the pin, before its files are looked up. */
 export type Part = { video: Video; cover?: ImageFile } | { image: ImageFile; preview: ImageFile };
 
-export async function pinterest({ id, url }: PostUrl): Promise<Post> {
+export async function pinterest({ id, url }: PostUrl, { proxy }: Capabilities): Promise<Post> {
   const pinId = id ?? (await followShortLink(url));
   const pin = await fetchPin(pinId);
-  const items = await Promise.all(toParts(pin).map((part) => ("video" in part ? toVideo(part) : toImage(part))));
+  const items = await Promise.all(
+    toParts(pin).map((part) => ("video" in part ? toVideo(part, proxy) : toImage(part, proxy))),
+  );
   return {
     platform: "pinterest",
     id: pinId,
@@ -125,7 +128,7 @@ function toPicture(images: Images | null | undefined): [Part] | null {
   return image ? [{ image, preview: preview ?? image }] : null;
 }
 
-async function toImage({ image, preview }: Extract<Part, { image: ImageFile }>): Promise<MediaItem> {
+async function toImage({ image, preview }: Extract<Part, { image: ImageFile }>, proxy: boolean): Promise<MediaItem> {
   const original = await findOriginal(image.url);
   const url = original?.url ?? preview.url;
   const found = url.match(/\.(png|webp|gif)$/)?.[1] as ImageExt | "gif" | undefined;
@@ -134,11 +137,11 @@ async function toImage({ image, preview }: Extract<Part, { image: ImageFile }>):
     kind: "image",
     width: image.width || 1,
     height: image.height || 1,
-    // Smaller copies of GIFs don't move.
-    preview: ext === "gif" ? url : preview.url,
-    options: [
-      { label: ext.toUpperCase(), ext, size: original?.size, delivery: { type: "direct", url: viaProxy(url) } },
-    ],
+    // Smaller copies of GIFs don't move. Without buttons, the preview is also what people save.
+    preview: ext === "gif" || !proxy ? url : preview.url,
+    options: proxy
+      ? [{ label: ext.toUpperCase(), ext, size: original?.size, delivery: { type: "direct", url: viaProxy(url) } }]
+      : [],
   };
 }
 
@@ -155,7 +158,7 @@ async function checkFile(url: string): Promise<{ url: string; size?: number } | 
   return response?.ok ? { url, size: Number(response.headers.get("content-length")) || undefined } : null;
 }
 
-async function toVideo({ video, cover }: Extract<Part, { video: Video }>): Promise<MediaItem | null> {
+async function toVideo({ video, cover }: Extract<Part, { video: Video }>, proxy: boolean): Promise<MediaItem | null> {
   const listed = Object.values(video.video_list ?? {});
   const playlist = listed.find(({ url }) => url.endsWith(".m3u8"))?.url;
   const [files, streams] = await Promise.all([
@@ -165,15 +168,14 @@ async function toVideo({ video, cover }: Extract<Part, { video: Video }>): Promi
   ]);
   const mp4s = files.filter((file) => file !== null);
   const { width, height } = mp4s.find((file) => file.width) ?? streams[0] ?? { width: 16, height: 9 };
-  const options = toOptions(mp4s, streams);
-  if (options.length === 0) return null;
+  if (mp4s.length === 0 && streams.length === 0) return null;
   return {
     kind: "video",
     width,
     height,
     poster: listed.find(({ thumbnail }) => thumbnail)?.thumbnail ?? cover?.url,
     preview: mp4s[0]?.url ?? playlist!,
-    options,
+    options: toOptions(mp4s, streams, proxy),
   };
 }
 
@@ -193,14 +195,20 @@ export function mp4Links(listed: string[]): string[] {
   return best ? [best] : [];
 }
 
-export function toOptions(files: Mp4Info[], streams: { width: number; height: number; url: string }[]): MediaOption[] {
+export function toOptions(
+  files: Mp4Info[],
+  streams: { width: number; height: number; url: string }[],
+  proxy: boolean,
+): MediaOption[] {
   const options = new Map<number, MediaOption>();
   for (const { width, height, size, url } of files) {
     const side = Math.min(width, height);
     const label = side ? `${side}p` : "MP4";
-    options.set(side || Infinity, { label, ext: "mp4", size, delivery: { type: "direct", url: viaProxy(url) } });
+    const delivery: Delivery = proxy ? { type: "direct", url: viaProxy(url) } : { type: "open", url };
+    options.set(side || Infinity, { label, ext: "mp4", size, delivery });
   }
-  for (const { width, height, url } of streams) {
+  // These can only be put together by a page that can read them.
+  for (const { width, height, url } of proxy ? streams : []) {
     const side = Math.min(width, height);
     // There are many sizes in between. These are enough.
     if (options.has(side) || ![360, 480, 720, 1080].includes(side)) continue;

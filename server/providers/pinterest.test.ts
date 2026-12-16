@@ -36,9 +36,13 @@ test("knows where the MP4 files of newer videos are", () => {
 test("sorts qualities and prefers ready-made files", () => {
   const file = { url: "https://v1.pinimg.com/a.mp4", width: 720, height: 720, size: 5 };
   const streams = [1080, 720, 640, 360].map((side) => ({ width: side, height: side, url: `https://v1.pinimg.com/${side}.m3u8` }));
-  expect(toOptions([file], streams).map(({ label, delivery }) => [label, delivery.type])).toEqual([
+  expect(toOptions([file], streams, true).map(({ label, delivery }) => [label, delivery.type])).toEqual([
     ["1080p", "stream"],
     ["720p", "direct"],
     ["360p", "stream"],
+  ]);
+  // Without the proxy, only ready-made files are left.
+  expect(toOptions([file], streams, false)).toEqual([
+    { label: "720p", ext: "mp4", size: 5, delivery: { type: "open", url: file.url } },
   ]);
 });

@@ -10,9 +10,10 @@ Built with Vite, Preact and Hono. For most sites, the server only looks up a pos
 - Bluesky
 - Threads
 - Instagram
-- Pinterest (needs `ALLOW_PROXY`)
+- Pinterest (better with `ALLOW_PROXY`)
 - YouTube (needs `ALLOW_PROXY` and yt-dlp)
-  - GIFs in comments (need only `ALLOW_PROXY`). Click a comment's date to get its link.
+- YouTube Comments GIFs (better with `ALLOW_PROXY`)
+  - _Click a comment's date to get its link_
 
 ## Development
 
@@ -34,7 +35,11 @@ bun run typecheck
 
 ### Passing files through the server
 
-Pinterest and YouTube files have to pass through the server. This is on by default. Set the `ALLOW_PROXY=false` environment variable to turn it off, along with those two platforms.
+Pinterest and YouTube files have to pass through the server. This is on by default. Set the `ALLOW_PROXY=false` environment variable to turn it off. Then:
+
+- **Pinterest images and GIFs, and YouTube comments GIFs** are shown at full quality without save buttons. Save them manually.
+- **Pinterest videos** open in a new tab, to save from there.
+- **YouTube videos** don't work.
 
 Turn it off if hosting on services that don't allow using themselves as proxies (e.g., Vercel).
 
@@ -59,7 +64,7 @@ Finished videos stay in the system's temporary folder for at least an hour, and 
 
 - `src/`: the frontend
 - `server/app.ts`: the API, shared by both setups. `api/index.ts` runs it on Vercel and `server/serve.ts` runs it elsewhere.
-- `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts`, name it in `shared/platforms.ts`, and list its provider in `server/providers/index.ts`. If it needs more from the server than looking up posts, list that under `needs` in `shared/platforms.ts`, and it's turned off on servers that don't offer it.
+- `server/providers/`: one file per platform. To add a platform, recognize its links in `shared/post-url.ts`, name it in `shared/platforms.ts`, and list its provider in `server/providers/index.ts`. Providers are told what the server can do (`Capabilities` in `server/provider.ts`), and return the best result that allows.
 
 Apart from Bluesky, none of these sites have an official way to do this, so a provider can break when a site changes.
 

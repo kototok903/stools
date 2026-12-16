@@ -20,7 +20,7 @@ const PATHS: Record<Brand, string> = {
 
 export function BrandIcon({ brand }: { brand: Brand }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" role="img" aria-label={brand === "github" ? "GitHub" : PLATFORMS[brand].name}>
+    <svg class="icon" viewBox="0 0 24 24" role="img" aria-label={brand === "github" ? "GitHub" : PLATFORMS[brand]}>
       <path d={PATHS[brand]} />
     </svg>
   );

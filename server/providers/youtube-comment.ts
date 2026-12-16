@@ -1,6 +1,7 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaItem, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
+import type { Capabilities } from "../provider.js";
 import { viaProxy } from "../proxy.js";
 import { tidyText } from "../text.js";
 
@@ -17,9 +18,15 @@ interface Payload {
   };
   commentSurfaceEntityPayload?: {
     imageAttachmentViewModel?: {
-      commentImageAttachmentViewModel?: { image?: { sources?: { url: string; width?: number; height?: number }[] } };
+      commentImageAttachmentViewModel?: { image?: { sources?: ImageFile[] } };
     };
   };
+}
+
+interface ImageFile {
+  url: string;
+  width?: number;
+  height?: number;
 }
 
 interface CommentKeys {
@@ -29,7 +36,7 @@ interface CommentKeys {
 }
 
 /** Finds the GIF in a comment or reply, the same way YouTube's own page loads comments. */
-export async function youtubeComment({ id, url }: PostUrl): Promise<Post> {
+export async function youtubeComment({ id, url }: PostUrl, server: Capabilities): Promise<Post> {
   const videoId = new URL(url).searchParams.get("v")!;
   const response = await fetch("https://www.youtube.com/youtubei/v1/next?prettyPrint=false", {
     method: "POST",
@@ -42,12 +49,12 @@ export async function youtubeComment({ id, url }: PostUrl): Promise<Post> {
   });
   if (!response.ok) throw new Error(`YouTube returned ${response.status}`);
 
-  const post = toCommentPost((await response.json()) as CommentsPage, id!);
+  const post = toCommentPost((await response.json()) as CommentsPage, id!, server);
   if (!post) throw new PostError("This comment doesn’t exist. It may be deleted.", 404);
   return post;
 }
 
-export function toCommentPost(page: CommentsPage, commentId: string): Post | null {
+export function toCommentPost(page: CommentsPage, commentId: string, { proxy }: Pick<Capabilities, "proxy">): Post | null {
   // YouTube puts the linked comment first, but answers with just the others when it's gone.
   const keys = findKeys(page.onResponseReceivedEndpoints, commentId);
   if (!keys) return null;
@@ -63,22 +70,24 @@ export function toCommentPost(page: CommentsPage, commentId: string): Post | nul
     id: commentId,
     author: (comment?.author?.displayName ?? "youtube").replace(/^@/, ""),
     text: tidyText(comment?.properties?.content?.content ?? ""),
-    items: gif ? [toItem(gif)] : [],
+    items: gif ? [toItem(gif, proxy)] : [],
   };
 }
 
 /** YouTube stores these GIFs as animated WebP files. */
-function toItem({ url, width, height }: { url: string; width?: number; height?: number }): MediaItem {
+function toItem({ url, width, height }: ImageFile, proxy: boolean): MediaItem {
   const file = viaProxy(url);
   return {
     kind: "image",
     width: width || 1,
     height: height || 1,
     preview: url,
-    options: [
-      { label: "GIF", ext: "gif", delivery: { type: "gif", url: file } },
-      { label: "WEBP", ext: "webp", delivery: { type: "direct", url: file } },
-    ],
+    options: proxy
+      ? [
+          { label: "GIF", ext: "gif", delivery: { type: "gif", url: file } },
+          { label: "WEBP", ext: "webp", delivery: { type: "direct", url: file } },
+        ]
+      : [],
   };
 }
 

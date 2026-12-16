@@ -1,38 +1,24 @@
 import { Hono } from "hono";
-import { PLATFORMS, type Need } from "../shared/platforms.js";
 import { NOT_A_POST, parsePostUrl } from "../shared/post-url.js";
 import type { ApiError, Post } from "../shared/types.js";
 import { PostError } from "./errors.js";
 import { openFile, prepareVideo } from "./prepare.js";
+import type { Capabilities } from "./provider.js";
 import { providers } from "./providers/index.js";
 import { openMedia } from "./proxy.js";
 
-interface Options {
-  /** Whether this server can run yt-dlp and keep files between requests. */
-  ytDlp: boolean;
-  /** Whether files may pass through this server. Set by `ALLOW_PROXY`. */
-  proxy?: boolean;
-}
-
-const MISSING: Record<Need, string> = {
-  proxy: "the files would have to pass through the server, which is turned off.",
-  "yt-dlp": "this server can’t run yt-dlp.",
-};
+/** Where the app runs decides `ytDlp`, and whoever runs it decides `proxy`, with `ALLOW_PROXY`. */
+type Options = Pick<Capabilities, "ytDlp"> & Partial<Capabilities>;
 
 /** The whole API. `api/index.ts` runs it on Vercel, `server/serve.ts` elsewhere. */
 export function createApp({ ytDlp, proxy = allowsProxy(process.env.ALLOW_PROXY) }: Options): Hono {
-  const offers: Record<Need, boolean> = { proxy, "yt-dlp": ytDlp };
   const app = new Hono().basePath("/api");
 
   app.get("/resolve", async (c) => {
     const post = parsePostUrl(c.req.query("url") ?? "");
     if (!post) throw new PostError(NOT_A_POST, 400);
 
-    const { name, needs = [] } = PLATFORMS[post.platform];
-    const missing = needs.find((need) => !offers[need]);
-    if (missing) throw new PostError(`${name} links don’t work here: ${MISSING[missing]}`);
-
-    const result = await providers[post.platform](post);
+    const result = await providers[post.platform](post, { proxy, ytDlp });
 
     // Media links stay valid for days, so a short shared cache is safe.
     c.header("Cache-Control", "public, max-age=60, s-maxage=300");

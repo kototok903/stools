@@ -1,6 +1,7 @@
 import type { PostUrl } from "../../shared/post-url.js";
 import type { MediaOption, Post } from "../../shared/types.js";
 import { PostError } from "../errors.js";
+import type { Capabilities } from "../provider.js";
 import { runYtDlp } from "../yt-dlp.js";
 
 /** The parts we use of yt-dlp's video description. */
@@ -39,7 +40,9 @@ const CACHE_TIME = 60 * 60 * 1000;
 const CACHE_SIZE = 20;
 const cache = new Map<string, { json: string; time: number }>();
 
-export async function youtube({ id }: PostUrl): Promise<Post> {
+export async function youtube({ id }: PostUrl, { proxy, ytDlp }: Capabilities): Promise<Post> {
+  if (!proxy) throw new PostError("YouTube videos don’t work here: they’d have to pass through the server, which is turned off.");
+  if (!ytDlp) throw new PostError("YouTube videos don’t work here: this server can’t run yt-dlp.");
   return toPost(JSON.parse(await videoJson(id!, AbortSignal.timeout(60_000))));
 }
 

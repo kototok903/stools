@@ -36,7 +36,7 @@ const page: CommentsPage = {
 
 test("finds the linked comment's GIF", () => {
   const url = "/api/media/i.ytimg.com/c_exp/Ugw1/IMabc.webp?sqp=CK==&rs=A-b";
-  expect(toCommentPost(page, "Ugw1")).toEqual({
+  expect(toCommentPost(page, "Ugw1", { proxy: true })).toEqual({
     platform: "youtube-comment",
     id: "Ugw1",
     author: "a-b",
@@ -56,12 +56,16 @@ test("finds the linked comment's GIF", () => {
   });
 });
 
+test("only shows the GIF when the browser has no way to save it", () => {
+  expect(toCommentPost(page, "Ugw1", { proxy: false })?.items).toMatchObject([{ preview: GIF, options: [] }]);
+});
+
 test("has no media for comments without a GIF", () => {
-  expect(toCommentPost(page, "Ugw2")).toMatchObject({ text: "no gif", items: [] });
+  expect(toCommentPost(page, "Ugw2", { proxy: true })).toMatchObject({ text: "no gif", items: [] });
 });
 
 test("returns nothing when YouTube leaves the comment out", () => {
-  expect(toCommentPost(page, "Ugw3")).toBeNull();
+  expect(toCommentPost(page, "Ugw3", { proxy: true })).toBeNull();
 });
 
 test("asks for the right video and comment", () => {

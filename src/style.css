@@ -471,8 +471,10 @@ form {
 }
 
 @media (max-width: 520px) {
+  /* A fixed offset instead of centering, so the field doesn't move when results come and go. */
   main {
-    padding: 24px 16px 64px;
+    margin: 0 auto;
+    padding: 15svh 16px 64px;
   }
 
   .logo {

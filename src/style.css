@@ -1,33 +1,26 @@
 :root {
+  /* Follows the browser, unless a theme is picked below. */
+  color-scheme: light dark;
+  --ink: light-dark(#2d1b0e, #f3e6d7);
+  --soft: light-dark(#71604f, #b9a48e);
+  --page: light-dark(#f8f6f3, #2b2019);
+  --panel: light-dark(#f1ece5, #382a21);
+  --light: light-dark(#fff, #6d5646);
+  --shade: light-dark(#ab9a88, #150d08);
+  --edge: light-dark(#58402b, #0e0905);
+  --field: light-dark(#fff, #1c130d);
+  --key: light-dark(#f3dfc4, #6c4a2c);
+  --focus: light-dark(#b5651d, #e39a4f);
+  --selection: light-dark(#f2bd80, #8f501c);
+  --error: light-dark(#a3210f, #ffac98);
+}
+
+[data-theme="light"] {
   color-scheme: light;
-  --ink: #2d1b0e;
-  --soft: #71604f;
-  --page: #f8f6f3;
-  --panel: #f1ece5;
-  --light: #fff;
-  --shade: #ab9a88;
-  --edge: #58402b;
-  --field: #fff;
-  --key: #f3dfc4;
-  --focus: #b5651d;
-  --selection: #f2bd80;
-  --error: #a3210f;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --ink: #f3e6d7;
-  --soft: #b9a48e;
-  --page: #2b2019;
-  --panel: #382a21;
-  --light: #6d5646;
-  --shade: #150d08;
-  --edge: #0e0905;
-  --field: #1c130d;
-  --key: #6c4a2c;
-  --focus: #e39a4f;
-  --selection: #8f501c;
-  --error: #ffac98;
 }
 
 * {

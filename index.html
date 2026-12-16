@@ -11,8 +11,8 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <script>
       // Runs before the first paint, so the page never flashes the wrong theme.
-      document.documentElement.dataset.theme =
-        localStorage.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      // With no saved theme, the CSS follows the browser's setting.
+      if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;
     </script>
   </head>
   <body>

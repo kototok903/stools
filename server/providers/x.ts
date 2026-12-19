@@ -71,14 +71,23 @@ function needsFallback({ card, note_tweet }: Tweet): boolean {
   return Boolean(note_tweet || (card && !isPlainCard));
 }
 
+/** Returns null when the embed API has no answer, so the fxtwitter fallback gets a turn. */
 async function fetchTweet(id: string): Promise<Tweet | null> {
-  // The token has to be there, but its value isn't checked.
-  const response = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, {
-    signal: AbortSignal.timeout(8000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`X embed API returned ${response.status}`);
-  return (await response.json()) as Tweet;
+  try {
+    // The token has to be there, but its value isn't checked.
+    const response = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    // X sometimes refuses the embed API outright (403 for every post), not only for missing ones.
+    if (!response.ok) {
+      if (response.status !== 404) console.warn(`X embed API returned ${response.status} for ${id}`);
+      return null;
+    }
+    return (await response.json()) as Tweet;
+  } catch (error) {
+    console.warn(`X embed API failed for ${id}:`, error);
+    return null;
+  }
 }
 
 async function fetchFxTweet(id: string): Promise<FxTweet | null> {
